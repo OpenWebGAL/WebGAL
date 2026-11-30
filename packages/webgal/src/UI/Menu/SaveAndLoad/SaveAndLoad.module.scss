@@ -193,6 +193,13 @@
 
 .Save_Load_content_text_padding {
   padding: 0.2em 0.75em 0.2em 0.75em;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent 100%);
 }
 
 .Save_Load_content_speaker {
