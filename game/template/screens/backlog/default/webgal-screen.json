@@ -1,0 +1,66 @@
+{
+  "screen": "backlog",
+  "variantId": "default",
+  "name": "默认历史记录",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "main",
+      "name": "历史记录主容器",
+      "selector": ".Backlog_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部栏",
+      "selector": ".Backlog_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "顶部标题文字",
+      "selector": ".Backlog_title",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "content",
+      "name": "记录滚动容器",
+      "selector": ".Backlog_content",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "item",
+      "name": "单条记录项",
+      "selector": ".Backlog_item",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "actionButton",
+      "name": "操作按钮",
+      "selector": ".Backlog_item_action",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "itemName",
+      "name": "角色名文字",
+      "selector": ".Backlog_item_name",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "itemText",
+      "name": "记录正文文字",
+      "selector": ".Backlog_item_text",
+      "kind": "text",
+      "allowLayoutEdit": false
+    }
+  ]
+}

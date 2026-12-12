@@ -1,0 +1,103 @@
+{
+  "screen": "load",
+  "variantId": "split-preview",
+  "name": "分栏大图预览",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "backdrop",
+      "name": "页面背景",
+      "selector": ".Load_Split_backdrop",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "main",
+      "name": "读档页面容器",
+      "selector": ".Load_Split_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部栏",
+      "selector": ".Load_Split_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "水印标题文字",
+      "selector": ".Load_Split_title",
+      "kind": "text",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "pageList",
+      "name": "页码栏",
+      "selector": ".Load_Split_pageList",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "pageButton",
+      "name": "页码按钮",
+      "selector": ".Load_Split_pageButton",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "pageButtonText",
+      "name": "页码按钮文字",
+      "selector": ".Load_Split_pageText",
+      "kind": "text",
+      "stateHostSelector": ".Load_Split_pageButton",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "previewPane",
+      "name": "左侧大图预览",
+      "selector": ".Load_Split_preview",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "previewSpeaker",
+      "name": "预览角色名",
+      "selector": ".Load_Split_previewSpeaker",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "previewText",
+      "name": "预览对话文本",
+      "selector": ".Load_Split_previewText",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "content",
+      "name": "右侧档位区",
+      "selector": ".Load_Split_grid",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "slotCard",
+      "name": "紧凑档位卡",
+      "selector": ".Load_Split_card",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cardSpeaker",
+      "name": "卡片底部文字",
+      "selector": ".Load_Split_cardFooter_text",
+      "kind": "text",
+      "stateHostSelector": ".Load_Split_card",
+      "allowLayoutEdit": false
+    }
+  ]
+}

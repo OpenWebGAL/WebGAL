@@ -1,0 +1,103 @@
+{
+  "screen": "options",
+  "variantId": "single-scroll",
+  "name": "单页分组滚动",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "backdrop",
+      "name": "页面背景",
+      "selector": ".Options_Scroll_backdrop",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "main",
+      "name": "选项页面容器",
+      "selector": ".Options_Scroll_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "header",
+      "name": "顶部标题栏",
+      "selector": ".Options_Scroll_header",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "titleText",
+      "name": "标题文本",
+      "selector": ".Options_Scroll_titleText",
+      "kind": "text",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "versionPill",
+      "name": "版本信息按钮",
+      "selector": ".Options_Scroll_versionPill",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "versionText",
+      "name": "版本信息文字",
+      "selector": ".Options_Scroll_versionText",
+      "kind": "text",
+      "stateHostSelector": ".Options_Scroll_versionPill",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "content",
+      "name": "单页滚动内容区",
+      "selector": ".Options_Scroll_content",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "section",
+      "name": "分组卡片",
+      "selector": ".Options_Scroll_section",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "sectionHeading",
+      "name": "分组大标题",
+      "selector": ".Options_Scroll_sectionHeading",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionLabel",
+      "name": "选项标签文字",
+      "selector": ".Options_Scroll_label",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionButton",
+      "name": "选项按钮",
+      "selector": ".Options_Scroll_button",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionButtonText",
+      "name": "选项按钮文字",
+      "selector": ".Options_Scroll_button_text",
+      "kind": "text",
+      "stateHostSelector": ".Options_Scroll_button",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "textPreview",
+      "name": "文本预览框",
+      "selector": ".Options_Scroll_preview",
+      "kind": "container",
+      "allowLayoutEdit": true
+    }
+  ]
+}

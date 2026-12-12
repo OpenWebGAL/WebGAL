@@ -1,0 +1,96 @@
+{
+  "screen": "extra",
+  "variantId": "gallery-classic",
+  "name": "经典画廊底栏",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "main",
+      "name": "鉴赏页面容器",
+      "selector": ".Extra_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部标题栏",
+      "selector": ".extra_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "顶部标题文字",
+      "selector": ".extra_title",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgNav",
+      "name": "CG 分页栏",
+      "selector": ".cgShowDiv",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "cgNavButton",
+      "name": "CG 分页按钮",
+      "selector": ".cgNav",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgNavButtonText",
+      "name": "CG 分页文字",
+      "selector": ".cgNav_text",
+      "kind": "text",
+      "stateHostSelector": ".cgNav",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgGrid",
+      "name": "CG 网格区",
+      "selector": ".cgContainer",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "cgCard",
+      "name": "CG 卡片",
+      "selector": ".cgElement",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmBar",
+      "name": "底部音乐条",
+      "selector": ".bgmContainer",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "bgmName",
+      "name": "当前曲目文字",
+      "selector": ".bgmName",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmItem",
+      "name": "曲目按钮",
+      "selector": ".bgmElement",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmItemText",
+      "name": "曲目按钮文字",
+      "selector": ".bgmElement_text",
+      "kind": "text",
+      "stateHostSelector": ".bgmElement",
+      "allowLayoutEdit": false
+    }
+  ]
+}

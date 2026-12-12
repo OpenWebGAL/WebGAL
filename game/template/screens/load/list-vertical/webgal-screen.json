@@ -1,0 +1,109 @@
+{
+  "screen": "load",
+  "variantId": "list-vertical",
+  "name": "单列竖向列表",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "backdrop",
+      "name": "页面背景",
+      "selector": ".Load_List_backdrop",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "main",
+      "name": "读档页面容器",
+      "selector": ".Load_List_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部栏",
+      "selector": ".Load_List_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "水印标题文字",
+      "selector": ".Load_List_title",
+      "kind": "text",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "pageList",
+      "name": "页码栏",
+      "selector": ".Load_List_pageList",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "pageButton",
+      "name": "页码按钮",
+      "selector": ".Load_List_pageButton",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "pageButtonText",
+      "name": "页码按钮文字",
+      "selector": ".Load_List_pageText",
+      "kind": "text",
+      "stateHostSelector": ".Load_List_pageButton",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "content",
+      "name": "读档列表区",
+      "selector": ".Load_List_content",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "slotRow",
+      "name": "档位行卡片",
+      "selector": ".Load_List_row",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "slotIndex",
+      "name": "档位序号底框",
+      "selector": ".Load_List_rowIndex",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "slotIndexText",
+      "name": "档位序号文字",
+      "selector": ".Load_List_rowIndex_text",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "slotSpeaker",
+      "name": "角色名文本",
+      "selector": ".Load_List_rowSpeaker",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "slotTime",
+      "name": "存档时间文本",
+      "selector": ".Load_List_rowTime",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "slotText",
+      "name": "对话摘要文本",
+      "selector": ".Load_List_rowText",
+      "kind": "text",
+      "allowLayoutEdit": false
+    }
+  ]
+}

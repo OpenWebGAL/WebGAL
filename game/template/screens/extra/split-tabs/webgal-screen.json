@@ -1,0 +1,104 @@
+{
+  "screen": "extra",
+  "variantId": "split-tabs",
+  "name": "双页签独立视图",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "main",
+      "name": "鉴赏页面容器",
+      "selector": ".Extra_Split_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部切换栏",
+      "selector": ".Extra_Split_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "顶部标题文字",
+      "selector": ".Extra_Split_title",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "tabButton",
+      "name": "分类切换按钮",
+      "selector": ".Extra_Split_tab",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "tabButtonText",
+      "name": "分类切换文字",
+      "selector": ".Extra_Split_tabText",
+      "kind": "text",
+      "stateHostSelector": ".Extra_Split_tab",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgPageButton",
+      "name": "CG 分页按钮",
+      "selector": ".Extra_Split_pageBtn",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgPageButtonText",
+      "name": "CG 分页文字",
+      "selector": ".Extra_Split_pageBtn_text",
+      "kind": "text",
+      "stateHostSelector": ".Extra_Split_pageBtn",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "cgGrid",
+      "name": "CG 画廊区",
+      "selector": ".Extra_Split_cgGrid",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "cgCard",
+      "name": "CG 卡片",
+      "selector": ".Extra_Split_cgCard",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmPanel",
+      "name": "音乐厅区域",
+      "selector": ".Extra_Split_bgmPanel",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "bgmNow",
+      "name": "当前曲目文字",
+      "selector": ".Extra_Split_bgmNow",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmItem",
+      "name": "曲目列表项",
+      "selector": ".Extra_Split_bgmItem",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "bgmItemText",
+      "name": "曲目列表文字",
+      "selector": ".Extra_Split_bgmItem_text",
+      "kind": "text",
+      "stateHostSelector": ".Extra_Split_bgmItem",
+      "allowLayoutEdit": false
+    }
+  ]
+}

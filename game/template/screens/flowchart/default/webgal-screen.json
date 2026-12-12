@@ -1,0 +1,74 @@
+{
+  "screen": "flowchart",
+  "variantId": "default",
+  "name": "分支流程图",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "backdrop",
+      "name": "页面背景",
+      "selector": ".Flowchart_backdrop",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "main",
+      "name": "流程图页面容器",
+      "selector": ".Flowchart_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "top",
+      "name": "顶部栏",
+      "selector": ".flowchart_top",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "title",
+      "name": "水印标题容器",
+      "selector": ".flowchart_title",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "titleText",
+      "name": "水印标题文字",
+      "selector": ".flowchart_title_text",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "sidebar",
+      "name": "分支列表栏",
+      "selector": ".flowchart_sidebar",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "tabButton",
+      "name": "分支标签",
+      "selector": ".flowchart_tab",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "tabButtonText",
+      "name": "分支标签文字",
+      "selector": ".flowchart_tab_text",
+      "kind": "text",
+      "stateHostSelector": ".flowchart_tab",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "canvasArea",
+      "name": "画布视口",
+      "selector": ".flowchart_content",
+      "kind": "container",
+      "allowLayoutEdit": true
+    }
+  ]
+}

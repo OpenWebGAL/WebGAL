@@ -1,0 +1,32 @@
+{
+  "screen": "choose",
+  "variantId": "default",
+  "name": "默认分支选择",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "main",
+      "name": "选项列表容器",
+      "selector": ".Choose_Main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "item",
+      "name": "选项按钮",
+      "selector": ".Choose_item",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "itemText",
+      "name": "选项按钮文字",
+      "selector": ".Choose_item_text",
+      "kind": "text",
+      "stateHostSelector": ".Choose_item",
+      "allowLayoutEdit": false
+    }
+  ]
+}

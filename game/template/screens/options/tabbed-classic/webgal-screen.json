@@ -1,0 +1,133 @@
+{
+  "screen": "options",
+  "variantId": "tabbed-classic",
+  "name": "经典分类标签",
+  "version": "1.0.0",
+  "entry": "index.js",
+  "style": "style.scss",
+  "parts": [
+    {
+      "id": "backdrop",
+      "name": "页面背景",
+      "selector": ".Options_backdrop",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "main",
+      "name": "选项页面容器",
+      "selector": ".Options_main",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "header",
+      "name": "顶部标题栏",
+      "selector": ".Options_main_header",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "titleText",
+      "name": "标题文本",
+      "selector": ".Option_title_text",
+      "kind": "text",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "tabs",
+      "name": "左侧分类栏",
+      "selector": ".Options_button_list",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "tabButton",
+      "name": "分类按钮",
+      "selector": ".Options_page_button",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "tabButtonText",
+      "name": "分类按钮文字",
+      "selector": ".Options_page_button_text",
+      "kind": "text",
+      "stateHostSelector": ".Options_page_button",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "content",
+      "name": "右侧内容区",
+      "selector": ".Options_main_content",
+      "kind": "container",
+      "allowLayoutEdit": true
+    },
+    {
+      "id": "optionGroup",
+      "name": "选项分组",
+      "selector": ".NormalOption",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionGroupTitle",
+      "name": "选项分组标题",
+      "selector": ".NormalOption_title",
+      "kind": "text",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionButton",
+      "name": "选项按钮",
+      "selector": ".NormalButton",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "optionButtonText",
+      "name": "选项按钮文字",
+      "selector": ".NormalButton_text",
+      "kind": "text",
+      "stateHostSelector": ".NormalButton",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "selectButton",
+      "name": "下拉选择按钮",
+      "selector": ".Option_select_button",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "selectButtonText",
+      "name": "下拉选择文字",
+      "selector": ".Option_select_button_text",
+      "kind": "text",
+      "stateHostSelector": ".Option_select_button",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "selectItem",
+      "name": "下拉菜单项",
+      "selector": ".Option_select_item",
+      "kind": "container",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "selectItemText",
+      "name": "下拉菜单文字",
+      "selector": ".Option_select_item_text",
+      "kind": "text",
+      "stateHostSelector": ".Option_select_item",
+      "allowLayoutEdit": false
+    },
+    {
+      "id": "textPreview",
+      "name": "文本预览框",
+      "selector": ".Options_textPreview",
+      "kind": "container",
+      "allowLayoutEdit": true
+    }
+  ]
+}
