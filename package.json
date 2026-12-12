@@ -1,6 +1,6 @@
 {
   "name": "@webgal/base",
-  "version": "4.6.7",
+  "version": "4.7.0",
   "description": "A brand new web Visual Novel engine.",
   "repository": "https://github.com/OpenWebGAL/WebGAL.git",
   "author": "Mahiru <Mahiru_@outlook.com>",
@@ -22,8 +22,14 @@
     ]
   },
   "private": true,
+  "resolutions": {
+    "vite": "^6.4.6",
+    "**/cloudlogjs/axios": "^0.36.0",
+    "**/pixi-live2d-display-webgal/gh-pages": "^6.3.0",
+    "**/unplugin-info/simple-git": "^4.0.1"
+  },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "packageManager": "yarn@1.22.22"
 }

@@ -6,16 +6,15 @@ import { getTextLineLimit, useTextAnimationDuration, useTextDelay } from '@/hook
 import { getTextSize } from '@/UI/getTextSize';
 import { match } from '@/Core/util/match';
 import { textSize } from '@/store/userDataInterface';
-import IMSSTextbox from '@/Stage/TextBox/IMSSTextbox';
-import { SCREEN_CONSTANTS } from '@/Core/util/constants';
 import useEscape from '@/hooks/useEscape';
 import { useStageState } from '@/hooks/useStageState';
 import { concatTextLines } from './concatTextLines';
 import { getDialogSegments } from '@/Core/Modules/stage/dialogText';
-
-const userAgent = navigator.userAgent;
-const isFirefox = /firefox/i.test(userAgent);
-const isSafari = /^((?!chrome|android).)*safari/i.test(userAgent);
+import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { WebGAL } from '@/Core/WebGAL';
+import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
+import { useUiCommonProps } from '@/screens/stage/shared';
+import { getMockTextBoxSample, useActiveUiScreen, useUiMockDataEnabled } from '@/sdk/mockData';
 
 export interface EnhancedNode {
   reactNode: ReactNode;
@@ -24,7 +23,6 @@ export interface EnhancedNode {
 
 export const TextBox = () => {
   const stageState = useStageState();
-  const guiState = useSelector((state: RootState) => state.GUI);
   const userDataState = useSelector((state: RootState) => state.userData);
   const textDelay = useTextDelay(userDataState.optionData.textSpeed);
   const textDuration = useTextAnimationDuration(userDataState.optionData.textSpeed);
@@ -38,75 +36,72 @@ export const TextBox = () => {
     textSizeState = stageState.showTextSize;
   }
   const lineLimit = getTextLineLimit(textSizeState, userDataState.globalGameVar.Max_line);
+  const dialogSegments = getDialogSegments(stageState);
   // 按原始语句分别解析，连续 concat 也不重新合并前面已经显示的节点。
   const { textArray, concatPrefixNodeCount } = concatTextLines(
-    getDialogSegments(stageState).map((text) => compileSentence(text, lineLimit, true)),
+    dialogSegments.map((text) => compileSentence(text, lineLimit, true)),
     lineLimit,
   );
   const isHasName = stageState.showName !== '';
-  const showName = compileSentence(stageState.showName, lineLimit);
   const currentDialogKey = stageState.currentDialogKey;
   const miniAvatar = stageState.miniAvatar;
   const textboxOpacity = userDataState.optionData.textboxOpacity;
-  const Textbox = IMSSTextbox;
-  const fontOptimization = guiState.fontOptimization;
 
-  const [isShowStroke, setIsShowStroke] = useState(true);
+  const mockDataEnabled = useUiMockDataEnabled();
+  const activeUiScreen = useActiveUiScreen();
+  const uiCommon = useUiCommonProps();
+  const [settled, setSettled] = useState({ key: '', segments: '', signal: 0 });
 
   useEffect(() => {
-    if (!fontOptimization) {
-      setIsShowStroke(true);
-      return;
-    }
-
-    const handleResize = () => {
-      const targetHeight = SCREEN_CONSTANTS.height;
-      const targetWidth = SCREEN_CONSTANTS.width;
-
-      const h = window.innerHeight; // 窗口高度
-      const w = window.innerWidth; // 窗口宽度
-      const zoomH = h / targetHeight; // 以窗口高度为基准的变换比
-      const zoomW = w / targetWidth; // 以窗口宽度为基准的变换比
-      const zoomH2 = w / targetHeight; // 竖屏时以窗口高度为基础的变换比
-      const zoomW2 = h / targetWidth; // 竖屏时以窗口宽度为基础的变换比
-      [zoomH, zoomW, zoomH2, zoomW2].forEach((e) => {
-        if (e <= 0.2) {
-          setIsShowStroke(false);
-        } else {
-          setIsShowStroke(true);
-        }
-      });
+    // 结算和换句可能在同一批渲染中发生，按事件触发时已提交的对话记录终态。
+    const onSettle = () => {
+      const dialog = stageStateManager.getViewStageState();
+      const key = dialog.currentDialogKey;
+      const segments = getDialogSegments(dialog).join('\0');
+      setSettled((prev) => ({ key, segments, signal: prev.signal + 1 }));
     };
-    window.addEventListener('resize', handleResize);
-    handleResize();
+    WebGAL.events.textSettle.on(onSettle);
     return () => {
-      window.removeEventListener('resize', handleResize);
+      WebGAL.events.textSettle.off(onSettle);
     };
-  }, [fontOptimization]);
+  }, []);
+
+  const customLineHeight = Number(userDataState.globalGameVar.Line_height);
+  const defaultLineHeight = textSizeState === textSize.medium ? 2.2 : 2;
+  const lineHeight = !Number.isNaN(customLineHeight) && customLineHeight > 0 ? customLineHeight : defaultLineHeight;
+  const fontSizePercent = Number.parseFloat(size) || getTextSize(textSizeState);
+  const mockSample = mockDataEnabled ? getMockTextBoxSample() : null;
+  const isTextboxPreview = activeUiScreen === 'textbox';
+  // concat 沿用对话 key，新增分段仍需播放打字机动画。
+  const isSettled = settled.key === currentDialogKey && settled.segments === dialogSegments.join('\0');
 
   return (
-    <Textbox
-      textArray={textArray}
-      isRead={isRead}
-      isText={isText}
-      textDelay={textDelay}
-      showName={showName}
-      isHasName={isHasName}
-      concatPrefixNodeCount={concatPrefixNodeCount}
-      fontSize={size}
-      currentDialogKey={currentDialogKey}
-      isSafari={isSafari}
-      isFirefox={isFirefox}
-      miniAvatar={miniAvatar}
-      textDuration={textDuration}
-      textRevealEnd={
-        stageState.isDialogNotend ? (textArray.flat().length - concatPrefixNodeCount) * textDelay : undefined
-      }
-      font={font}
-      textSizeState={textSizeState}
-      lineLimit={lineLimit}
-      isUseStroke={isShowStroke}
-      textboxOpacity={textboxOpacity}
+    <ScreenSlotRenderer
+      screen="textbox"
+      screenProps={{
+        visible: isTextboxPreview || Boolean(mockSample) || isText,
+        isHasName: Boolean(mockSample) || isTextboxPreview || isHasName,
+        showName: mockSample ? mockSample.showName : stageState.showName,
+        dialogSegments: mockSample ? mockSample.dialogSegments : dialogSegments,
+        currentDialogKey: mockSample ? mockSample.currentDialogKey : currentDialogKey,
+        isRead: mockSample ? false : isRead,
+        isPreview: isTextboxPreview,
+        miniAvatarUrl: miniAvatar,
+        fontFamily: font,
+        fontSizePercent,
+        lineHeight,
+        lineLimit,
+        textDelayMs: textDelay,
+        textDurationMs: textDuration,
+        textRevealEndMs:
+          !mockSample && stageState.isDialogNotend
+            ? (textArray.flat().length - concatPrefixNodeCount) * textDelay
+            : undefined,
+        textboxOpacity,
+        isDialogNotend: mockSample ? false : Boolean(stageState.isDialogNotend),
+        settledSignal: !mockSample && isSettled ? settled.signal : 0,
+        ...uiCommon,
+      }}
     />
   );
 };

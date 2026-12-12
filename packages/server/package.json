@@ -13,9 +13,12 @@
   "devDependencies": {
     "pkg": "^5.8.0"
   },
+  "resolutions": {
+    "cloudlogjs/axios": "^0.36.0"
+  },
   "dependencies": {
     "cloudlogjs": "^1.0.11",
-    "express": "^4.20.0",
+    "express": "^4.22.3",
     "open": "^8.4.0"
   }
 }
