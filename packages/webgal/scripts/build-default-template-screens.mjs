@@ -466,7 +466,7 @@ function buildSmokeProps(screenId) {
         isFullscreenSupported: true,
         isFullscreen: false,
         previewBgUrl: '',
-        version: '4.6.7',
+        version: require('../package.json').version,
         onChangeOption: noop,
         onChangeLanguage: noop,
         onToggleFullscreen: noop,

@@ -14,6 +14,22 @@
 
 新增独立界面开发脚手架（`create-webgal-ui`）。界面开发者与创作者可通过脚手架一键创建自定义界面项目，进行本地预览调试并打包导出供游戏与编辑器直接导入使用的界面扩展包。
 
+可在 `config.txt` 中通过 `Landing_img` 自定义进入游戏前的启动图。设置启动图后，默认提示文字会自动隐藏。
+
+#### 修复
+
+修复切换对话时，句首文字在打字机动画开始前偶尔闪烁的问题。
+
+修复存读档界面中，过长的对话会挤压角色名的问题。
+
+修复部分情况下无法点击分支选项的问题。
+
+修复清空启动图后，刷新游戏又显示旧图的问题。
+
+修复从源码运行 `yarn build` 时，Rollup 可能无法编译解析器的问题。
+
+更新表达式求值、网络请求和开发工具相关依赖，处理已知安全告警。
+
 <!-- English Translation -->
 ## Release Notes
 
@@ -31,6 +47,22 @@ Added multiple ready-to-use built-in screen presets. Alongside the unified defau
 
 Added the custom screen scaffolding toolkit (`create-webgal-ui`), enabling creators and UI developers to quickly scaffold standalone screen projects, preview changes locally, and export screen bundles ready for games and templates.
 
+You can now set a custom startup image with `Landing_img` in `config.txt`. The image replaces the default prompt shown before entering the game.
+
+#### Fixes
+
+Fixed a brief flash at the start of a new line of dialogue before the typewriter animation began.
+
+Fixed long dialogue squeezing the speaker’s name in save and load slots.
+
+Fixed an issue that could prevent players from clicking choices.
+
+Fixed a cleared startup image reappearing when the game was reloaded.
+
+Fixed a Rollup issue that could cause `yarn build` to fail when compiling the parser from source.
+
+Updated dependencies for expression evaluation, network requests, and development tools to address known security alerts.
+
 <!-- Japanese Translation -->
 ## リリースノート
 
@@ -47,3 +79,19 @@ Added the custom screen scaffolding toolkit (`create-webgal-ui`), enabling creat
 すぐに使える多彩な画面プリセットバリエーションを追加しました。統一感のある標準デザインに加えて、タイトル（クラシック下部バー、右寄せエディトリアル）、テキストボックス（標準、Classic、Black、無装飾ベース）、選択肢（標準、ダークミニマル）、セーブ／ロード（2×5 グリッド、縦リスト、プレビュー分割）、設定（タブ切り替え、単ページスクロール）、鑑賞（クラシック、タブ分割）の各バリエーションを標準テンプレートに同梱しています。
 
 カスタム画面開発用のスキャフォールドツール（`create-webgal-ui`）を追加し、独立した画面プロジェクトの作成からローカルプレビュー、ゲームやテンプレートでそのまま読み込める画面パッケージの出力までを手軽に行えるようになりました。
+
+`config.txt` の `Landing_img` でゲーム開始前の画像を指定できるようになりました。画像を指定すると、標準の案内文は非表示になります。
+
+#### 修正
+
+セリフが切り替わる際、タイプライター演出が始まる前に文頭の文字が一瞬ちらつくことがある問題を修正しました。
+
+セーブ・ロード画面で、長いセリフによって話者名の表示欄が狭くなる問題を修正しました。
+
+選択肢をクリックできないことがある問題を修正しました。
+
+起動画像の設定を解除しても、ゲームを再読み込みすると以前の画像が再び表示される問題を修正しました。
+
+ソースから `yarn build` を実行した際、Rollup でパーサーのビルドに失敗することがある問題を修正しました。
+
+式の評価、通信、開発ツールに関連する依存パッケージを更新し、既知のセキュリティ警告に対処しました。
