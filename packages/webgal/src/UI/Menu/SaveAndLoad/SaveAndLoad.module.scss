@@ -192,10 +192,12 @@
 }
 
 .Save_Load_content_text_padding {
+  overflow: hidden;
   padding: 0.2em 0.75em 0.2em 0.75em;
 }
 
 .Save_Load_content_speaker {
+  flex-shrink: 0;
   box-sizing: border-box;
   //margin: 0.35em 0 0 0;
   //background: rgba(0, 0, 0, 0.04);
