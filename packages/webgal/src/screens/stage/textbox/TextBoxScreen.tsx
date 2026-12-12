@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { BuiltInScreenVariant, ScreenPartDefinition, TextBoxScreenProps } from '@/screens/contracts';
 import { installGlobalUiSdk, type RichTextToken, type WebgalUiSdk } from '@/sdk/globalUiSdk';
 
@@ -248,18 +248,6 @@ const TEXTBOX_DEFAULT_CSS = `
 export function TextBoxScreen(props: TextBoxScreenProps) {
   const sdk = getUiSdk();
   const { rootProps } = sdk.useScreenParts('textbox', TEXTBOX_PARTS, TEXTBOX_DEFAULT_CSS);
-  const [isSettled, setIsSettled] = useState(false);
-
-  const segmentSignature = props.dialogSegments.join('\0');
-  useEffect(() => {
-    setIsSettled(false);
-  }, [props.currentDialogKey, segmentSignature]);
-
-  useEffect(() => {
-    if (!props.isPreview && props.settledSignal > 0) {
-      setIsSettled(true);
-    }
-  }, [props.settledSignal, props.isPreview]);
 
   const { lines: textLines, prefixNodeCount } = useMemo(
     () => joinRichTextSegments(sdk, props.dialogSegments, props.lineLimit),
@@ -306,7 +294,7 @@ export function TextBoxScreen(props: TextBoxScreenProps) {
             }}
           >
             {sdk.renderRichTextLines(textLines, {
-              isSettled,
+              isSettled: !props.isPreview && props.settledSignal > 0,
               charDelayMs: props.textDelayMs,
               charDurationMs: props.textDurationMs,
               revealEndMs: props.textRevealEndMs,

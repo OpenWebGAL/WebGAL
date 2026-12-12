@@ -10,6 +10,7 @@ import useEscape from '@/hooks/useEscape';
 import { useStageState } from '@/hooks/useStageState';
 import { concatTextLines } from './concatTextLines';
 import { getDialogSegments } from '@/Core/Modules/stage/dialogText';
+import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
 import { WebGAL } from '@/Core/WebGAL';
 import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
 import { useUiCommonProps } from '@/screens/stage/shared';
@@ -35,9 +36,10 @@ export const TextBox = () => {
     textSizeState = stageState.showTextSize;
   }
   const lineLimit = getTextLineLimit(textSizeState, userDataState.globalGameVar.Max_line);
+  const dialogSegments = getDialogSegments(stageState);
   // 按原始语句分别解析，连续 concat 也不重新合并前面已经显示的节点。
   const { textArray, concatPrefixNodeCount } = concatTextLines(
-    getDialogSegments(stageState).map((text) => compileSentence(text, lineLimit, true)),
+    dialogSegments.map((text) => compileSentence(text, lineLimit, true)),
     lineLimit,
   );
   const isHasName = stageState.showName !== '';
@@ -48,10 +50,16 @@ export const TextBox = () => {
   const mockDataEnabled = useUiMockDataEnabled();
   const activeUiScreen = useActiveUiScreen();
   const uiCommon = useUiCommonProps();
-  const [settledSignal, setSettledSignal] = useState(0);
+  const [settled, setSettled] = useState({ key: '', segments: '', signal: 0 });
 
   useEffect(() => {
-    const onSettle = () => setSettledSignal((v) => v + 1);
+    // 结算和换句可能在同一批渲染中发生，按事件触发时已提交的对话记录终态。
+    const onSettle = () => {
+      const dialog = stageStateManager.getViewStageState();
+      const key = dialog.currentDialogKey;
+      const segments = getDialogSegments(dialog).join('\0');
+      setSettled((prev) => ({ key, segments, signal: prev.signal + 1 }));
+    };
     WebGAL.events.textSettle.on(onSettle);
     return () => {
       WebGAL.events.textSettle.off(onSettle);
@@ -62,9 +70,10 @@ export const TextBox = () => {
   const defaultLineHeight = textSizeState === textSize.medium ? 2.2 : 2;
   const lineHeight = !Number.isNaN(customLineHeight) && customLineHeight > 0 ? customLineHeight : defaultLineHeight;
   const fontSizePercent = Number.parseFloat(size) || getTextSize(textSizeState);
-  const dialogSegments = getDialogSegments(stageState);
   const mockSample = mockDataEnabled ? getMockTextBoxSample() : null;
   const isTextboxPreview = activeUiScreen === 'textbox';
+  // concat 沿用对话 key，新增分段仍需播放打字机动画。
+  const isSettled = settled.key === currentDialogKey && settled.segments === dialogSegments.join('\0');
 
   return (
     <ScreenSlotRenderer
@@ -90,7 +99,7 @@ export const TextBox = () => {
             : undefined,
         textboxOpacity,
         isDialogNotend: mockSample ? false : Boolean(stageState.isDialogNotend),
-        settledSignal,
+        settledSignal: !mockSample && isSettled ? settled.signal : 0,
         ...uiCommon,
       }}
     />
