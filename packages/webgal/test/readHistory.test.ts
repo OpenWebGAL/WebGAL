@@ -29,4 +29,9 @@ it('isolates routes across reloads and preserves root scene history', () => {
     read();
     expect(setStage).toHaveBeenLastCalledWith('isRead', true);
   }
+  for (const variant of ['./game/scene/./A//shared.txt', 'game/scene/A\\shared.txt', './game/scene/A/sub/../shared.txt']) {
+    currentScene.sceneUrl = variant;
+    read();
+    expect(setStage).toHaveBeenLastCalledWith('isRead', true);
+  }
 });

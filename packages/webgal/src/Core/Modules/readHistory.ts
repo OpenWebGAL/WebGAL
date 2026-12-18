@@ -7,6 +7,7 @@ import { SceneManager } from './scene';
 import { setReadHistory } from '@/store/userDataReducer';
 import { setStorage } from '../controller/storage/storageController';
 import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { getNormalizedScenePath } from '@/Core/util/gameAssetsAccess/sceneUrl';
 
 let debugTextReadMode: boolean | null = null;
 
@@ -113,7 +114,7 @@ export class ReadHistoryManager {
 
     const { sceneUrl, sceneName } = this.sceneManager.sceneData.currentScene;
     // 保留根目录场景的旧键，避免不同目录下的同名场景共享已读记录。
-    const key = sceneUrl?.replace(/^\.\/game\/scene\//, '') || sceneName;
+    const key = getNormalizedScenePath(sceneUrl) || sceneName;
     const index = this.sceneManager.sceneData.currentSentenceId;
 
     let isRead = false;

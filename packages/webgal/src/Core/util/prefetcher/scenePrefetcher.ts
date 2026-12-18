@@ -5,6 +5,7 @@
 import { sceneFetcher } from '../../controller/scene/sceneFetcher';
 import { sceneParser } from '../../parser/sceneParser';
 import { logger } from '@/Core/util/logger';
+import { normalizeSceneUrl } from '@/Core/util/gameAssetsAccess/sceneUrl';
 
 import { WebGAL } from '@/Core/WebGAL';
 
@@ -13,7 +14,9 @@ const scenePrefetchQueue: Array<string> = [];
 const queuedSceneUrlSet = new Set<string>();
 let isScenePrefetchQueueRunning = false;
 
-const uniqueSceneUrls = (sceneList: Array<string>) => [...new Set(sceneList.filter((sceneUrl) => !!sceneUrl))];
+const uniqueSceneUrls = (sceneList: Array<string>) => [
+  ...new Set(sceneList.map((sceneUrl) => normalizeSceneUrl(sceneUrl)).filter((sceneUrl) => !!sceneUrl)),
+];
 
 const runScenePrefetchQueue = () => {
   if (isScenePrefetchQueueRunning || scenePrefetchQueue.length === 0) {
