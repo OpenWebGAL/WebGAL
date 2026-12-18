@@ -1,5 +1,6 @@
 import { SceneManager } from '@/Core/Modules/scene';
 import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { getNormalizedScenePath } from '@/Core/util/gameAssetsAccess/sceneUrl';
 import { ISaveData } from '@/store/userDataInterface';
 import axios from 'axios';
 import cloneDeep from 'lodash/cloneDeep';
@@ -128,12 +129,12 @@ export class FlowchartManager {
   public unlockCurrentScene(refreshSnapshot = false) {
     if (!this.hasFlowchart()) return;
     const sceneNames = new Set([
-      normalizeSceneName(this.sceneManager.sceneData.currentScene.sceneName),
-      normalizeSceneName(this.sceneManager.sceneData.currentScene.sceneUrl),
+      getNormalizedScenePath(this.sceneManager.sceneData.currentScene.sceneName),
+      getNormalizedScenePath(this.sceneManager.sceneData.currentScene.sceneUrl),
     ]);
     const matched = this.data.flowcharts.flatMap((flowchart) =>
       flowchart.nodes
-        .filter((node) => sceneNames.has(normalizeSceneName(node.data?.sceneName)))
+        .filter((node) => sceneNames.has(getNormalizedScenePath(node.data?.sceneName)))
         .map((node) => ({ flowchart, node })),
     );
     if (matched.length === 0) return;
@@ -190,7 +191,7 @@ export class FlowchartManager {
 
   private currentSceneKey() {
     const { currentScene } = this.sceneManager.sceneData;
-    return `${normalizeSceneName(currentScene.sceneName)}|${normalizeSceneName(currentScene.sceneUrl)}`;
+    return `${getNormalizedScenePath(currentScene.sceneName)}|${getNormalizedScenePath(currentScene.sceneUrl)}`;
   }
 }
 
@@ -205,11 +206,4 @@ function normalizeFlowchartData(raw: string | IFlowchartData): IFlowchartData {
       edges: Array.isArray(flowchart.edges) ? flowchart.edges : [],
     })),
   };
-}
-
-function normalizeSceneName(sceneName = '') {
-  return decodeURI(sceneName)
-    .replace(/\\/g, '/')
-    .replace(/^\.?\/?game\/scene\//, '')
-    .replace(/^\.?\//, '');
 }

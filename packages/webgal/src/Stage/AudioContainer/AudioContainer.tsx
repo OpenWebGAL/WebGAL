@@ -39,7 +39,7 @@ export const AudioContainer = () => {
     // 基于递归调用实现淡入淡出效果
     const fade = () => {
       const timer = setTimeout(() => {
-        if (bgm.volume + volumeStep >= maxVol) {
+        if (time > 0 && bgm.volume + volumeStep >= maxVol) {
           // 如果音量接近或达到最大值，则设置最终音量（淡入）
           bgm.volume = maxVol;
         } else if (bgm.volume + volumeStep <= 0) {

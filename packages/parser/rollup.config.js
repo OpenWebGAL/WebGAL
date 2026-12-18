@@ -4,6 +4,8 @@ import commonjs from "@rollup/plugin-commonjs";
 
 const mode = process.env.MODE ?? 'prod';
 const isProd = mode === "prod";
+// picomatch 2.3.2 无法用插件默认的 ts+(|x) 匹配 .ts 文件。
+const tsFiles = ["**/*.ts", "**/*.tsx"];
 
 export default [
   {
@@ -16,6 +18,7 @@ export default [
       },
     plugins: [
       resolve(), commonjs(), typescript({
+        include: tsFiles,
         useTsconfigDeclarationDir: true,
         tsconfigOverride: {
           compilerOptions: {
@@ -36,6 +39,7 @@ export default [
     ],
     plugins: [
       resolve(), commonjs(), typescript({
+        include: tsFiles,
         useTsconfigDeclarationDir: true,
         tsconfigOverride: {
           compilerOptions: {
@@ -59,6 +63,7 @@ export default [
     ],
     plugins: [
       resolve(), commonjs(), typescript({
+        include: tsFiles,
         useTsconfigDeclarationDir: true,
         tsconfigOverride: {
           compilerOptions: {

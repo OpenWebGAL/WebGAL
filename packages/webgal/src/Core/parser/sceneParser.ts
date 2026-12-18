@@ -1,4 +1,5 @@
 import { assetSetter } from '@/Core/util/gameAssetsAccess/assetSetter';
+import { normalizeSceneUrl } from '@/Core/util/gameAssetsAccess/sceneUrl';
 import { assetsPrefetcher } from '@/Core/util/prefetcher/assetsPrefetcher';
 import SceneParser from 'webgal-parser';
 import { commandType, IScene } from '../controller/scene/sceneInterface';
@@ -96,7 +97,8 @@ export const ADD_NEXT_ARG_LIST = SCRIPT_CONFIG.filter((config) => config.next).m
 export const WebgalParser = new SceneParser(assetsPrefetcher, assetSetter, ADD_NEXT_ARG_LIST, SCRIPT_CONFIG);
 
 export const sceneParser = (rawScene: string, sceneName: string, sceneUrl: string): IScene => {
-  const parsedScene = WebgalParser.parse(rawScene, sceneName, sceneUrl);
+  const normalizedSceneUrl = normalizeSceneUrl(sceneUrl);
+  const parsedScene = WebgalParser.parse(rawScene, sceneName, normalizedSceneUrl);
   logger.info(`解析场景：${sceneName}，数据为：`, parsedScene);
   return parsedScene;
 };

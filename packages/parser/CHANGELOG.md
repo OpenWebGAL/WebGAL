@@ -1,5 +1,10 @@
 # WebGAL Parser Changelog
 
+## [4.7.0] - 2026-12-12
+
+### Fixed
+- 修复 Rollup 插件未匹配到 TypeScript 源文件，导致解析器构建失败的问题。
+
 ## [4.6.5] - 2026-09-24
 
 ### Added

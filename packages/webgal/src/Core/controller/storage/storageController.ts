@@ -102,12 +102,21 @@ function normalizeUserData(userData: Partial<IUserData>): IUserData {
   const defaultUserData = cloneDeep(initState);
   const optionData: Record<string, any> = isObject(userData.optionData) ? userData.optionData : {};
   const appreciationData: Record<string, any> = isObject(userData.appreciationData) ? userData.appreciationData : {};
+  const scriptManagedGlobalVar = Array.isArray(userData.scriptManagedGlobalVar) ? userData.scriptManagedGlobalVar : [];
+  const globalGameVar = isObject(userData.globalGameVar) ? { ...userData.globalGameVar } : {};
+
+  // 首次读取存储时配置尚未载入，由 infoFetcher 设置落地图；后续读取也不能用缓存覆盖当前配置。
+  if (!scriptManagedGlobalVar.includes('Landing_img')) {
+    const landingImg = WebGAL.gameConfig?.Landing_img;
+    if (landingImg === undefined) delete globalGameVar.Landing_img;
+    else globalGameVar.Landing_img = landingImg;
+  }
 
   return {
     ...defaultUserData,
     ...userData,
-    scriptManagedGlobalVar: Array.isArray(userData.scriptManagedGlobalVar) ? userData.scriptManagedGlobalVar : [],
-    globalGameVar: isObject(userData.globalGameVar) ? userData.globalGameVar : {},
+    scriptManagedGlobalVar,
+    globalGameVar,
     optionData: {
       ...defaultUserData.optionData,
       ...optionData,

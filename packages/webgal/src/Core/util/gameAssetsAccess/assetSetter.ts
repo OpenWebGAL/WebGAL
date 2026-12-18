@@ -2,6 +2,8 @@
  * @file 资源的引入可能是绝对链接，也可能是文件名，必须做必要的处理。
  */
 
+import { normalizeSceneUrl } from './sceneUrl';
+
 /**
  * 内置资源类型的枚举
  */
@@ -33,7 +35,7 @@ export const assetSetter = (fileName: string, assetType: fileType): string => {
         returnFilePath = `./game/background/${fileName}`;
         break;
       case fileType.scene:
-        returnFilePath = `./game/scene/${fileName}`;
+        returnFilePath = normalizeSceneUrl(fileName);
         break;
       case fileType.vocal:
         returnFilePath = `./game/vocal/${fileName}`;

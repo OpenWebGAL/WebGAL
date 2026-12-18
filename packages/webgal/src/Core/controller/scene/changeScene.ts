@@ -3,6 +3,7 @@ import { sceneParser } from '../../parser/sceneParser';
 import { logger } from '../../util/logger';
 import { continueSentence } from '@/Core/controller/gamePlay/nextSentence';
 import { clearPrefetchLinks } from '@/Core/util/prefetcher/assetsPrefetcher';
+import { normalizeSceneUrl } from '@/Core/util/gameAssetsAccess/sceneUrl';
 
 import { WebGAL } from '@/Core/WebGAL';
 
@@ -18,13 +19,14 @@ export const changeScene = (sceneUrl: string, sceneName: string) => {
   WebGAL.sceneManager.lockSceneWrite = true;
   const isFastPreviewSceneWrite = WebGAL.gameplay.isFastPreview;
   let shouldAutoNext = false;
+  const normalizedSceneUrl = normalizeSceneUrl(sceneUrl);
   // 场景写入到运行时
-  const sceneWritePromise = sceneFetcher(sceneUrl)
+  const sceneWritePromise = sceneFetcher(normalizedSceneUrl)
     .then((rawScene) => {
-      WebGAL.sceneManager.sceneData.currentScene = sceneParser(rawScene, sceneName, sceneUrl);
+      WebGAL.sceneManager.sceneData.currentScene = sceneParser(rawScene, sceneName, normalizedSceneUrl);
       WebGAL.sceneManager.sceneData.currentSentenceId = 0;
       clearPrefetchLinks();
-      WebGAL.sceneManager.settledScenes.add(sceneUrl); // 放入已加载场景列表，避免递归加载相同场景
+      WebGAL.sceneManager.settledScenes.add(normalizedSceneUrl); // 放入已加载场景列表，避免递归加载相同场景
       WebGAL.flowchartManager.waitForCurrentSceneDialog();
       logger.debug('现在切换场景，切换后的结果：', WebGAL.sceneManager.sceneData);
       shouldAutoNext = !isFastPreviewSceneWrite;
