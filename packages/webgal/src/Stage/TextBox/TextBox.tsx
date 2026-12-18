@@ -1,3 +1,4 @@
+import { scanRichText } from '@/Core/util/scanRichText';
 import { ReactNode, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
@@ -263,15 +264,9 @@ interface Segment {
 }
 
 function parseString(input: string): Segment[] {
-  const regex = /(\[([^\]]+)\]\(([^)]+)\))|([\s\S]+?(?=\[|$))/g;
   const result: Segment[] = [];
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(input)) !== null) {
-    if (match[1]) {
-      // 链接部分
-      const text = match[2];
-      const enhance = match[3];
+  for (const { text, enhance } of scanRichText(input)) {
+    if (enhance !== undefined) {
       let parsedEnhanced: KeyValuePair[] = [];
       let ruby = '';
       if (enhance.match(/style=|tips=|ruby=|style-alltext=/)) {
@@ -286,7 +281,6 @@ function parseString(input: string): Segment[] {
       result.push({ type: SegmentType.Link, value: { text, ruby, values: parsedEnhanced } });
     } else {
       // 普通文本
-      const text = match[0];
       result.push({ type: SegmentType.String, value: text });
     }
   }
