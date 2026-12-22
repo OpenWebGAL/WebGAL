@@ -98,6 +98,11 @@ const BOTTOM_CONTROL_PANEL_DEFAULT_CSS = `
   white-space: nowrap;
 }
 
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button,
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button_text {
+  font-size: 25.6px;
+}
+
 .BottomControlPanel_button:hover {
   background-color: rgba(255, 255, 255, 0.3);
 }
@@ -205,7 +210,7 @@ export function BottomControlPanelScreen(props: BottomControlPanelScreenProps) {
 
   if (!props.visible) return null;
 
-  const iconSize = 42;
+  const iconSize = props.language === 'fr' ? 40 : 42;
   const strokeWidth = 2.5;
 
   const renderBtn = (key: string, icon: ReactNode, label: string, onClick: () => void, active = false) => (
@@ -213,6 +218,7 @@ export function BottomControlPanelScreen(props: BottomControlPanelScreenProps) {
       key={key}
       type="button"
       className={`BottomControlPanel_button${active ? ' active' : ''}`}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       onMouseEnter={props.playSe.enter}
     >
@@ -245,7 +251,11 @@ export function BottomControlPanelScreen(props: BottomControlPanelScreenProps) {
 
   return (
     <div {...rootProps}>
-      <div className="BottomControlPanel_main" style={{ visibility: props.controlsVisible ? 'visible' : 'hidden' }}>
+      <div
+        className="BottomControlPanel_main"
+        lang={props.language}
+        style={{ visibility: props.controlsVisible ? 'visible' : 'hidden' }}
+      >
         {renderBtn(
           'toggle-textbox',
           props.isTextBoxVisible ? (

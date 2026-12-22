@@ -4,7 +4,7 @@ import { logger } from '@/Core/util/logger';
 import { webgalStore } from '@/store/store';
 import { saveActions, ISavesData } from '@/store/savesReducer';
 import { ISaveData, IUserData } from '@/store/userDataInterface';
-import { dumpFastSaveToStorage, getFastSaveFromStorage } from '@/Core/controller/storage/savesController';
+import { getFastSaveFromStorage } from '@/Core/controller/storage/savesController';
 
 export interface ExportGameData {
   userData: IUserData;
@@ -58,25 +58,43 @@ export async function loadAllSavesFromStorage(): Promise<void> {
 
 export async function clearAllSavesFromStorage(): Promise<void> {
   const prefix = getSavePrefix();
-  const keys = await localforage.keys();
-  await Promise.all(keys.filter((key) => key.startsWith(prefix)).map((key) => localforage.removeItem(key)));
+  const indices = await listSaveSlotIndicesFromStorage();
+  await Promise.all(
+    [...indices.map((i) => `${prefix}${i}`), `${prefix}-fast`].map((key) => localforage.removeItem(key)),
+  );
   webgalStore.dispatch(saveActions.resetSaves());
-  await dumpFastSaveToStorage();
 }
 
-export async function persistImportedSavesToStorage(
-  saveDataMap: Record<number, ISaveData | null | undefined> | ISaveData[],
-): Promise<void> {
+export async function persistImportedSavesToStorage({ userData, saves }: ExportGameData): Promise<void> {
+  const gameKey = WebGAL.gameKey;
   const prefix = getSavePrefix();
-  const existingKeys = await localforage.keys();
-  const existingNumericKeys = existingKeys.filter((key) => parseSaveIndexFromKey(key, prefix) !== null);
-  await Promise.all(existingNumericKeys.map((key) => localforage.removeItem(key)));
-
-  const writes: Promise<unknown>[] = [dumpFastSaveToStorage()];
-  for (const [rawKey, value] of Object.entries(saveDataMap ?? {})) {
-    if (!/^\d+$/.test(rawKey) || !value) continue;
-    const index = Number(rawKey);
-    writes.push(localforage.setItem(`${prefix}${index}`, value));
+  const updates = new Map<string, ISaveData | IUserData | null>();
+  saves.saveData.forEach((save, index) => {
+    if (save) updates.set(`${prefix}${index}`, save);
+  });
+  updates.set(`${prefix}-fast`, saves.quickSaveData);
+  for (const index of await listSaveSlotIndicesFromStorage()) {
+    const key = `${prefix}${index}`;
+    if (!updates.has(key)) updates.set(key, null);
   }
-  await Promise.all(writes);
+  updates.set(gameKey, userData);
+
+  // localForage 没有跨键事务。串行写入，失败时按相反顺序恢复已修改的键。
+  const undo: Array<() => Promise<unknown>> = [];
+  try {
+    for (const [key, value] of updates) {
+      const previous = await localforage.getItem(key);
+      await writeOrRemove(key, value);
+      undo.push(() => writeOrRemove(key, previous));
+    }
+  } catch (error) {
+    for (const restore of undo.reverse()) {
+      await restore().catch((err) => logger.error('恢复原存档失败', err));
+    }
+    throw error;
+  }
+}
+
+function writeOrRemove(key: string, value: unknown) {
+  return value == null ? localforage.removeItem(key) : localforage.setItem(key, value);
 }

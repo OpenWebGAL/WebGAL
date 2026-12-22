@@ -10,6 +10,7 @@ import { setMenuPanelTag, setVisibility } from '@/store/GUIReducer';
 import { componentsVisibility, MenuPanelTag } from '@/store/guiInterface';
 import { RootState } from '@/store/store';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useStageState } from '@/hooks/useStageState';
 import { WebGAL } from '@/Core/WebGAL';
@@ -19,6 +20,7 @@ import { getMockQuickSavePreview, useActiveUiScreen, useUiMockDataEnabled } from
 
 export const BottomControlPanel = () => {
   const t = useTrans('gaming.');
+  const { i18n } = useTranslation();
   const { isSupported: isFullscreenSupport, isFullScreen, toggle: toggleFullscreen } = useFullScreen();
   const GUIStore = useSelector((state: RootState) => state.GUI);
   const enableFlowchart = useSelector((state: RootState) => state.userData.globalGameVar.Enable_flowchart === true);
@@ -50,13 +52,14 @@ export const BottomControlPanel = () => {
 
   const isPreviewActive = activeUiScreen === 'bottomControlPanel';
   const visible = (GUIStore.showTextBox && stageState.enableFilm === '') || isPreviewActive;
-  const quickSavePreview = saveData[0] ?? (mockDataEnabled ? getMockQuickSavePreview() : null);
+  const quickSavePreview = mockDataEnabled ? getMockQuickSavePreview() : saveData[0] ?? null;
 
   return (
     <ScreenSlotRenderer
       screen="bottomControlPanel"
       screenProps={{
         visible,
+        language: i18n.language,
         controlsVisible: isPreviewActive ? true : GUIStore.controlsVisibility,
         isTextBoxVisible: GUIStore.showTextBox,
         isControlsLocked: GUIStore.showControls,
@@ -84,18 +87,20 @@ export const BottomControlPanel = () => {
           }
         },
         onToggleAuto: () => {
+          if (mockDataEnabled) return;
           switchAuto();
           setIsAuto(WebGAL.gameplay.isAuto);
         },
         onToggleFast: () => {
+          if (mockDataEnabled) return;
           switchFast();
           setIsFast(WebGAL.gameplay.isFast);
         },
         onQuickSave: () => {
-          saveGame(0);
+          if (!mockDataEnabled) saveGame(0);
         },
         onQuickLoad: () => {
-          loadGame(0);
+          if (!mockDataEnabled) loadGame(0);
         },
         onOpenSave: () => {
           setMenuPanel(MenuPanelTag.Save);

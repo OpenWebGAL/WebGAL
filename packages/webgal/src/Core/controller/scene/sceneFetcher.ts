@@ -1,14 +1,16 @@
 import axios from 'axios';
+import { normalizeSceneUrl } from '@/Core/util/gameAssetsAccess/sceneUrl';
 
 /**
  * 原始场景文件获取函数
  * @param sceneUrl 场景文件路径
  */
 export const sceneFetcher = (sceneUrl: string) => {
+  const normalizedSceneUrl = normalizeSceneUrl(sceneUrl);
   return new Promise<string>((resolve, reject) => {
     let scenePath = '';
     try {
-      scenePath = sceneUrl ? new URL(sceneUrl, window.location.href).pathname : '';
+      scenePath = normalizedSceneUrl ? new URL(normalizedSceneUrl, window.location.href).pathname : '';
     } catch {
       scenePath = '';
     }
@@ -17,7 +19,7 @@ export const sceneFetcher = (sceneUrl: string) => {
       return;
     }
     axios
-      .get(sceneUrl)
+      .get(normalizedSceneUrl)
       .then((response) => {
         const rawScene: string = response.data.toString();
         resolve(rawScene);

@@ -32,7 +32,7 @@ export const Flowchart = ({ visible = true }: FlowchartConnectorProps) => {
     normalizeLockedNodeVisibility(state.userData.globalGameVar.Flowchart_Locked_Node_Visibility),
   );
   const [version, setVersion] = useState(0);
-  const flowcharts = WebGAL.flowchartManager.getVisibleFlowcharts();
+  const flowcharts = useMemo(() => WebGAL.flowchartManager.getVisibleFlowcharts(), [version]);
 
   useEffect(() => {
     const update = () => setVersion((v) => v + 1);
@@ -50,7 +50,7 @@ export const Flowchart = ({ visible = true }: FlowchartConnectorProps) => {
       }
     }
     return keys;
-  }, [flowcharts, version]);
+  }, [flowcharts]);
 
   const handleJumpByIds = useCallback(
     (flowchartId: string, nodeId: string) => {

@@ -351,7 +351,7 @@ export function LoadGrid2x5Screen(props: LoadScreenProps) {
   const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
   const { rootProps } = useScreenParts('load', LOAD_GRID_PARTS, LOAD_GRID_DEFAULT_CSS);
 
-  const safePage = Math.max(1, slPage);
+  const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
   const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
   const endIndex = startIndex + SLOTS_PER_PAGE - 1;
 
@@ -384,7 +384,7 @@ export function LoadGrid2x5Screen(props: LoadScreenProps) {
                   onMouseEnter={playSe.enter}
                   onClick={() => {
                     playSe.pageChange();
-                    onSelectPage(page);
+                    onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                   }}
                 >
                   <div className="Save_Load_top_button_text">{page}</div>
@@ -406,7 +406,7 @@ export function LoadGrid2x5Screen(props: LoadScreenProps) {
                 onMouseEnter={playSe.enter}
                 onClick={() => {
                   if (!save) return;
-                  onSlotAction(slotIndex);
+                  onSlotAction(slotIndex, safePage);
                 }}
               >
                 {save ? (

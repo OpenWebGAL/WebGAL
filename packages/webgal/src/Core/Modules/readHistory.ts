@@ -7,6 +7,7 @@ import { SceneManager } from './scene';
 import { setReadHistory } from '@/store/userDataReducer';
 import { setStorage } from '../controller/storage/storageController';
 import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { getNormalizedScenePath } from '@/Core/util/gameAssetsAccess/sceneUrl';
 
 let debugTextReadMode: boolean | null = null;
 
@@ -84,15 +85,14 @@ export class ReadHistoryManager {
     setStorage();
   }
 
-  private addReadHistory() {
-    const scenarioName = this.sceneManager.sceneData.currentScene.sceneName;
+  private addReadHistory(key: string) {
     const index = this.sceneManager.sceneData.currentSentenceId;
 
-    if (!this.history.has(scenarioName)) {
+    if (!this.history.has(key)) {
       const length = this.sceneManager.sceneData.currentScene.sentenceList.length;
-      this.history.set(scenarioName, new Uint8Array(Math.ceil(length / 8)));
+      this.history.set(key, new Uint8Array(Math.ceil(length / 8)));
     }
-    let bitset = this.history.get(scenarioName)!;
+    let bitset = this.history.get(key)!;
 
     // 处理因剧本更新可能导致的 index 溢出问题
     const requiredIndex = index >> 3;
@@ -101,28 +101,30 @@ export class ReadHistoryManager {
       const newBitset = new Uint8Array(Math.ceil(length / 8));
       newBitset.set(bitset);
       bitset = newBitset;
-      this.history.set(scenarioName, bitset);
+      this.history.set(key, bitset);
     }
 
     bitset[requiredIndex] |= 1 << (index & 7);
 
-    this.saveReadHistory(scenarioName);
+    this.saveReadHistory(key);
   }
 
   public checkIsRead() {
     this.checkLoad();
 
-    const scenarioName = this.sceneManager.sceneData.currentScene.sceneName;
+    const { sceneUrl, sceneName } = this.sceneManager.sceneData.currentScene;
+    // 保留根目录场景的旧键，避免不同目录下的同名场景共享已读记录。
+    const key = getNormalizedScenePath(sceneUrl) || sceneName;
     const index = this.sceneManager.sceneData.currentSentenceId;
 
     let isRead = false;
-    if (this.history.has(scenarioName)) {
-      const bitset = this.history.get(scenarioName)!;
+    if (this.history.has(key)) {
+      const bitset = this.history.get(key)!;
       isRead = (bitset[index >> 3] & (1 << (index & 7))) !== 0;
     }
     stageStateManager.setStage('isRead', debugTextReadMode ?? isRead);
     if (!isRead) {
-      this.addReadHistory();
+      this.addReadHistory(key);
     }
   }
 }

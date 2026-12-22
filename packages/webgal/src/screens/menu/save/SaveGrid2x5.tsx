@@ -347,7 +347,7 @@ export function SaveGrid2x5Screen(props: SaveScreenProps) {
   const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
   const { rootProps } = useScreenParts('save', SAVE_GRID_PARTS, SAVE_GRID_DEFAULT_CSS);
 
-  const safePage = Math.max(1, slPage);
+  const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
   const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
   const endIndex = startIndex + SLOTS_PER_PAGE - 1;
 
@@ -380,7 +380,7 @@ export function SaveGrid2x5Screen(props: SaveScreenProps) {
                   onMouseEnter={playSe.enter}
                   onClick={() => {
                     playSe.pageChange();
-                    onSelectPage(page);
+                    onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                   }}
                 >
                   <div className="Save_Load_top_button_text">{page}</div>
@@ -400,7 +400,7 @@ export function SaveGrid2x5Screen(props: SaveScreenProps) {
                 className="Save_Load_content_element"
                 style={{ animationDelay: `${(order + 1) * 30}ms` }}
                 onMouseEnter={playSe.enter}
-                onClick={() => onSlotAction(slotIndex)}
+                onClick={() => onSlotAction(slotIndex, safePage)}
               >
                 {save ? (
                   <>

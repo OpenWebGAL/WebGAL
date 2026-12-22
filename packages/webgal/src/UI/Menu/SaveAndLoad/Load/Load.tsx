@@ -1,8 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { loadGame } from '@/Core/controller/storage/loadGame';
 import { getSavesFromStorage } from '@/Core/controller/storage/savesController';
-import { setStorage } from '@/Core/controller/storage/storageController';
 import useSoundEffect from '@/hooks/useSoundEffect';
 import { MENU_BUILTIN_SCREENS } from '@/screens/menu';
 import { SaveSlotData } from '@/screens/contracts';
@@ -11,7 +10,7 @@ import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
 import { useUiCommonProps } from '@/screens/stage/shared';
 import { getMockSaveSlots, useUiMockDataEnabled } from '@/sdk/mockData';
 import { RootState } from '@/store/store';
-import { setSlPage } from '@/store/userDataReducer';
+import { useSavePage } from '../useSavePage';
 import { getMaxSaveSlotIndexFromStorage } from '@/UI/Menu/SaveAndLoad/saveStorageHelpers';
 
 registerBuiltInScreens(MENU_BUILTIN_SCREENS);
@@ -22,14 +21,12 @@ export interface LoadConnectorProps {
 
 export const Load: FC<LoadConnectorProps> = ({ visible = true }) => {
   const { playSeClick } = useSoundEffect();
-  const userDataState = useSelector((state: RootState) => state.userData);
   const saveDataState = useSelector((state: RootState) => state.saveData);
-  const dispatch = useDispatch();
   const mockDataEnabled = useUiMockDataEnabled();
   const uiCommon = useUiCommonProps();
   const [loadedRange, setLoadedRange] = useState({ start: 1, end: 12 });
 
-  const slPage = userDataState.optionData.slPage;
+  const { slPage, slSlot, onSelectPage } = useSavePage(mockDataEnabled);
 
   useEffect(() => {
     if (!visible || mockDataEnabled) return;
@@ -53,12 +50,13 @@ export const Load: FC<LoadConnectorProps> = ({ visible = true }) => {
   );
 
   const handleSlotAction = useCallback(
-    (index: number) => {
+    (index: number, page = slPage) => {
       if (mockDataEnabled) return;
+      onSelectPage(page, index);
       loadGame(index);
       playSeClick();
     },
-    [mockDataEnabled, playSeClick],
+    [mockDataEnabled, slPage, onSelectPage, playSeClick],
   );
 
   const savesByIndex = useMemo(() => {
@@ -81,11 +79,9 @@ export const Load: FC<LoadConnectorProps> = ({ visible = true }) => {
       screenProps={{
         visible,
         slPage,
+        slSlot,
         savesByIndex,
-        onSelectPage: (page) => {
-          dispatch(setSlPage(page));
-          setStorage();
-        },
+        onSelectPage,
         onLoadRange: handleLoadRange,
         onSlotAction: handleSlotAction,
         ...uiCommon,

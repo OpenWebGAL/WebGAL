@@ -124,19 +124,21 @@ export interface ChooseScreenProps extends ScreenCommonProps {
 export interface SaveScreenProps extends ScreenCommonProps {
   visible: boolean;
   slPage: number;
+  slSlot?: number;
   savesByIndex: Record<number, SaveSlotData | null | undefined>;
-  onSelectPage: (page: number) => void;
+  onSelectPage: (page: number, slot?: number) => void;
   onLoadRange: (startIndex: number, endIndex: number) => void;
-  onSlotAction: (index: number) => void;
+  onSlotAction: (index: number, page?: number) => void;
 }
 
 export interface LoadScreenProps extends ScreenCommonProps {
   visible: boolean;
   slPage: number;
+  slSlot?: number;
   savesByIndex: Record<number, SaveSlotData | null | undefined>;
-  onSelectPage: (page: number) => void;
+  onSelectPage: (page: number, slot?: number) => void;
   onLoadRange: (startIndex: number, endIndex: number) => void;
-  onSlotAction: (index: number) => void;
+  onSlotAction: (index: number, page?: number) => void;
 }
 
 export interface LanguageOptionItem {
@@ -152,6 +154,7 @@ export interface OptionsScreenProps extends ScreenCommonProps {
   isFullscreenSupported: boolean;
   isFullscreen: boolean;
   previewBgUrl: string;
+  previewLineHeight?: number;
   version: string;
   onChangeOption: <K extends keyof IOptionData>(key: K, value: IOptionData[K]) => void;
   onChangeLanguage: (lang: number) => void;
@@ -222,6 +225,7 @@ export interface ExtraScreenProps extends ScreenCommonProps {
 
 export interface BottomControlPanelScreenProps extends ScreenCommonProps {
   visible: boolean;
+  language?: string;
   controlsVisible: boolean;
   isTextBoxVisible: boolean;
   isControlsLocked: boolean;

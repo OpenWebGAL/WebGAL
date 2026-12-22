@@ -2,7 +2,7 @@ import { jumpFromBacklog } from '@/Core/controller/storage/jumpFromBacklog';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState, webgalStore } from '@/store/store';
 import { setVisibility } from '@/store/GUIReducer';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WebGAL } from '@/Core/WebGAL';
 import { stopAuto } from '@/Core/controller/gamePlay/autoPlay';
 import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
@@ -10,7 +10,7 @@ import { useUiCommonProps } from '@/screens/stage/shared';
 import { getMockBacklogItems, useUiMockDataEnabled } from '@/sdk/mockData';
 
 export const Backlog = () => {
-  const GUIStore = useSelector((state: RootState) => state.GUI);
+  const visible = useSelector((state: RootState) => state.GUI.showBacklog);
   const dispatch = useDispatch();
   const mockDataEnabled = useUiMockDataEnabled();
   const uiCommon = useUiCommonProps();
@@ -18,7 +18,7 @@ export const Backlog = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    if (GUIStore.showBacklog) {
+    if (visible) {
       stopAuto();
     } else {
       setPlayingIndex(null);
@@ -27,21 +27,22 @@ export const Backlog = () => {
         audioRef.current.currentTime = 0;
       }
     }
-  }, [GUIStore.showBacklog]);
+  }, [visible]);
 
-  const rawBacklog = WebGAL.backlogManager.getBacklog();
-  const realItems = [];
-  for (let i = rawBacklog.length - 1; i >= 0; i--) {
-    const entry = rawBacklog[i];
-    realItems.push({
-      index: i,
-      speaker: entry.currentStageState.showName,
-      text: entry.currentStageState.showText,
-      vocalUrl: entry.currentStageState.vocal,
-      sentenceId: entry.saveScene.currentSentenceId,
-    });
-  }
-  const items = mockDataEnabled ? getMockBacklogItems() : realItems;
+  const items = useMemo(() => {
+    if (!visible) return [];
+    if (mockDataEnabled) return getMockBacklogItems();
+    return WebGAL.backlogManager
+      .getBacklog()
+      .map((entry, index) => ({
+        index,
+        speaker: entry.currentStageState.showName,
+        text: entry.currentStageState.showText,
+        vocalUrl: entry.currentStageState.vocal,
+        sentenceId: entry.saveScene.currentSentenceId,
+      }))
+      .reverse();
+  }, [visible, mockDataEnabled]);
 
   const handleToggleVocal = (index: number) => {
     const target = items.find((item) => item.index === index);
@@ -75,7 +76,7 @@ export const Backlog = () => {
       <ScreenSlotRenderer
         screen="backlog"
         screenProps={{
-          visible: GUIStore.showBacklog,
+          visible,
           items,
           playingIndex,
           onJump: (index) => {

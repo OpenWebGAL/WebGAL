@@ -6,6 +6,7 @@ import { generateCurrentStageData } from '@/Core/controller/storage/saveGame';
 import cloneDeep from 'lodash/cloneDeep';
 import throttle from 'lodash/throttle';
 import { WebGAL } from '@/Core/WebGAL';
+import { isUiMockDataEnabled } from '@/sdk/mockData';
 import { saveActions } from '@/store/savesReducer';
 import { dumpFastSaveToStorage, getFastSaveFromStorage } from '@/Core/controller/storage/savesController';
 
@@ -29,6 +30,7 @@ function dumpFastSaveToStorageSerial() {
  * 用于紧急回避时的数据存储 & 快速保存
  */
 export async function fastSaveGame() {
+  if (isUiMockDataEnabled()) return;
   const showTitle = webgalStore.getState().GUI.showTitle;
   if (showTitle || WebGAL.sceneManager.sceneData.currentSentenceId === 0 || WebGAL.sceneManager.lockSceneWrite) {
     // 如果在标题界面、游戏未开始或场景正在写入（此时状态是撕裂的），不进行快速保存

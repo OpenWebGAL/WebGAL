@@ -286,7 +286,7 @@ export function LoadListVerticalScreen(props: LoadScreenProps) {
   const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
   const { rootProps } = useScreenParts('load', LOAD_LIST_PARTS, LOAD_LIST_DEFAULT_CSS);
 
-  const safePage = Math.max(1, slPage);
+  const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
   const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
   const endIndex = startIndex + SLOTS_PER_PAGE - 1;
 
@@ -317,7 +317,7 @@ export function LoadListVerticalScreen(props: LoadScreenProps) {
                   onMouseEnter={playSe.enter}
                   onClick={() => {
                     playSe.pageChange();
-                    onSelectPage(page);
+                    onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                   }}
                 >
                   <span className="Load_List_pageText">{page}</span>
@@ -339,7 +339,7 @@ export function LoadListVerticalScreen(props: LoadScreenProps) {
                 onMouseEnter={playSe.enter}
                 onClick={() => {
                   if (!save) return;
-                  onSlotAction(slotIndex);
+                  onSlotAction(slotIndex, safePage);
                 }}
               >
                 <div className="Load_List_rowIndex">

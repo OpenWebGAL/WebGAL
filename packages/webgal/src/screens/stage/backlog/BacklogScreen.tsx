@@ -1,4 +1,5 @@
 import { CloseSmall, Return, VolumeNotice } from '@icon-park/react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { BacklogScreenProps, BuiltInScreenVariant, ScreenPartDefinition } from '@/screens/contracts';
 import { installGlobalUiSdk } from '@/sdk/globalUiSdk';
 
@@ -187,9 +188,31 @@ const BACKLOG_DEFAULT_CSS = `
 }
 `.trim();
 
+const PAGE_SIZE = 20;
+
+const BacklogText = memo(function BacklogText({ className, text }: { className: string; text: string }) {
+  return <div className={className}>{text && getUiSdk().renderRichText(text, { replaceSpaceWithNbsp: false })}</div>;
+});
+
 export function BacklogScreen(props: BacklogScreenProps) {
   const sdk = getUiSdk();
   const { rootProps } = sdk.useScreenParts('backlog', BACKLOG_PARTS, BACKLOG_DEFAULT_CSS);
+
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const nextPage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!props.visible) {
+      setLimit(PAGE_SIZE);
+      return;
+    }
+    const target = nextPage.current;
+    if (!target || limit >= props.items.length) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLimit(limit + PAGE_SIZE);
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [props.visible, props.items, limit]);
 
   if (!props.visible) return null;
 
@@ -214,13 +237,14 @@ export function BacklogScreen(props: BacklogScreenProps) {
         </div>
 
         <div className="Backlog_content" {...scrollAttr}>
-          {props.items.map((item, idx) => {
+          {props.items.slice(0, limit).map((item, idx) => {
             const isPlaying = props.playingIndex === item.index;
             return (
               <div
                 key={`${item.sentenceId}-${item.index}`}
+                ref={idx === limit - 5 ? nextPage : undefined}
                 className="Backlog_item"
-                style={{ animationDelay: `${20 * ((idx - 1) % 20)}ms` }}
+                style={{ animationDelay: `${20 * (idx % PAGE_SIZE)}ms` }}
               >
                 <div className="Backlog_item_meta">
                   <div className="Backlog_item_actions">
@@ -249,13 +273,9 @@ export function BacklogScreen(props: BacklogScreenProps) {
                       </button>
                     )}
                   </div>
-                  <div className="Backlog_item_name">
-                    {item.speaker !== '' ? sdk.renderRichText(item.speaker, { replaceSpaceWithNbsp: false }) : null}
-                  </div>
+                  <BacklogText className="Backlog_item_name" text={item.speaker} />
                 </div>
-                <div className="Backlog_item_text">
-                  {sdk.renderRichText(item.text, { replaceSpaceWithNbsp: false })}
-                </div>
+                <BacklogText className="Backlog_item_text" text={item.text} />
               </div>
             );
           })}

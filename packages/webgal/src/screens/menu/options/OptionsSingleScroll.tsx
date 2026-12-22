@@ -605,27 +605,16 @@ export function OptionsSingleScrollScreen(props: OptionsScreenProps) {
 
                 <div className="Options_Scroll_item">
                   <div className="Options_Scroll_label">{t('menu.options.pages.system.options.autoSpeed.title')}</div>
-                  <div className="Options_Scroll_row">
-                    {(
-                      [
-                        [0, t('menu.options.pages.system.options.autoSpeed.options.slow')],
-                        [1, t('menu.options.pages.system.options.autoSpeed.options.medium')],
-                        [2, t('menu.options.pages.system.options.autoSpeed.options.fast')],
-                      ] as const
-                    ).map(([val, label]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        className={`Options_Scroll_button${optionData.autoSpeed === val ? ' active' : ''}`}
-                        onMouseEnter={playSe.enter}
-                        onClick={() => {
-                          playSe.switch();
-                          onChangeOption('autoSpeed', val);
-                        }}
-                      >
-                        <span className="Options_Scroll_button_text">{label}</span>
-                      </button>
-                    ))}
+                  <div className="Options_Scroll_rangeWrap">
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={optionData.autoSpeed}
+                      onMouseEnter={playSe.enter}
+                      onChange={(e) => onChangeOption('autoSpeed', Number(e.target.value))}
+                    />
+                    <span className="Options_Scroll_rangeVal">{optionData.autoSpeed}</span>
                   </div>
                 </div>
 
@@ -886,7 +875,7 @@ export function OptionsSingleScrollScreen(props: OptionsScreenProps) {
                             className="Options_Scroll_previewText"
                             style={{
                               fontSize: `${getPreviewFontSizePx(optionData.textSize)}px`,
-                              lineHeight: optionData.textSize === 1 ? '2.2em' : '2em',
+                              lineHeight: `${props.previewLineHeight ?? (optionData.textSize === 1 ? 2.2 : 2)}em`,
                             }}
                           >
                             {renderRichText(t('menu.options.pages.display.options.textPreview.text'), {

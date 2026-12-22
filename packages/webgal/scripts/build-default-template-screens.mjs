@@ -451,7 +451,7 @@ function buildSmokeProps(screenId) {
           seVolume: 80,
           uiSeVolume: 80,
           textSpeed: 2,
-          autoSpeed: 2,
+          autoSpeed: 100,
           textSize: 1,
           textboxOpacity: 90,
           textboxFont: 0,

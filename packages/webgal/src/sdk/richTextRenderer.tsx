@@ -1,3 +1,4 @@
+import { scanRichText } from '@/Core/util/scanRichText';
 import type { ReactNode } from 'react';
 import { css } from '@emotion/css';
 import useEscape from '@/hooks/useEscape';
@@ -98,14 +99,9 @@ function parseEnhancedArgs(enhanced: string): Record<string, string> {
 }
 
 function parseLineSegments(input: string): ParsedSegment[] {
-  const regex = /(\[([^\]]+)\]\(([^)]+)\))|([\s\S]+?(?=\[|$))/g;
   const result: ParsedSegment[] = [];
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(input)) !== null) {
-    if (match[1]) {
-      const text = match[2];
-      const enhance = match[3];
+  for (const { text, enhance } of scanRichText(input)) {
+    if (enhance !== undefined) {
       if (/style=|tips=|ruby=|style-alltext=/.test(enhance)) {
         const kv = parseEnhancedArgs(enhance);
         result.push({
@@ -118,7 +114,7 @@ function parseLineSegments(input: string): ParsedSegment[] {
         result.push({ text, ruby: enhance });
       }
     } else {
-      result.push({ text: match[0] });
+      result.push({ text });
     }
   }
   return result;
@@ -176,6 +172,12 @@ export function joinRichTextSegmentLines(
     lines: lineLimit !== undefined ? merged.slice(0, lineLimit) : merged,
     prefixNodeCount,
   };
+}
+
+/** 连续对话只为最后一段新增的可见文字计时。 */
+export function countNewDialogTokens(segments: string[], lineLimit: number) {
+  const { lines, prefixNodeCount } = joinRichTextSegmentLines(segments, { lineLimit });
+  return lines.flat().length - prefixNodeCount;
 }
 
 /**

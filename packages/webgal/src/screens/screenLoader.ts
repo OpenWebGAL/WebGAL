@@ -106,8 +106,10 @@ async function fetchScreenStyleText(scssUrl: string): Promise<string> {
 }
 
 export async function loadCustomScreenStyle(screen: UiScreenId, variantId: string): Promise<void> {
+  const epoch = reloadEpoch;
   const { baseUrl, scssPath, scssUrl } = buildScreenAssetUrls(screen, variantId);
   const diskScssText = await fetchScreenStyleText(scssUrl);
+  if (epoch !== reloadEpoch) return;
   setScreenTemplateStyles(screen, {
     variantId,
     scssPath,

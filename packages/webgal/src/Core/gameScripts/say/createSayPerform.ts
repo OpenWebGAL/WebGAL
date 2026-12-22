@@ -7,8 +7,7 @@ import { getBooleanArgByKey, getFigurePositionFromArgs, getStringArgByKey } from
 import { WebGAL } from '@/Core/WebGAL';
 import { webgalStore } from '@/store/store';
 import { getTextLineLimit, useTextAnimationDuration, useTextDelay } from '@/hooks/useTextOptions';
-import { compileSentence } from '@/Stage/TextBox/TextBox';
-import { concatTextLines } from '@/Stage/TextBox/concatTextLines';
+import { countNewDialogTokens } from '@/sdk/richTextRenderer';
 import { playVocal } from '../vocal';
 import { createSimulatedVocal } from './createSimulatedVocal';
 
@@ -21,18 +20,10 @@ export function createSayPerform(sentence: ISentence): IPerform {
   const pos = getFigurePositionFromArgs(sentence);
   const key = getStringArgByKey(sentence, 'figureId') ?? '';
   const textDelay = useTextDelay(userData.optionData.textSpeed);
-  const len = compileSentence(sentence.content, 3).flat().length;
-  let sentenceDelay = len * textDelay;
-  if (isNotend) {
-    // 与文本框使用相同的分段和行数限制，只为实际新增的可见节点计时。
-    const size = state.showTextSize === -1 ? userData.optionData.textSize : state.showTextSize;
-    const lineLimit = getTextLineLimit(size, userData.globalGameVar.Max_line);
-    const { textArray, concatPrefixNodeCount } = concatTextLines(
-      getDialogSegments(state).map((text) => compileSentence(text, lineLimit, true)),
-      lineLimit,
-    );
-    sentenceDelay = (textArray.flat().length - concatPrefixNodeCount) * textDelay;
-  }
+  const size = state.showTextSize === -1 ? userData.optionData.textSize : state.showTextSize;
+  const lineLimit = getTextLineLimit(size, userData.globalGameVar.Max_line);
+  const len = countNewDialogTokens(getDialogSegments(state), lineLimit);
+  const sentenceDelay = len * textDelay;
 
   if (vocal) WebGAL.gameplay.performController.arrangeNewPerform(playVocal(sentence), sentence, false);
   const shouldSimulateVocal = !vocal && (key !== '' || pos !== '');

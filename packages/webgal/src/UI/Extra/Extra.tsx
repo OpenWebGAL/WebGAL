@@ -72,7 +72,8 @@ export function Extra() {
   const handleStepBgm = useCallback(
     (delta: number) => {
       if (bgmList.length === 0) return;
-      const baseIndex = currentTrackIndex < 0 ? 0 : currentTrackIndex;
+      // 标题曲不在鉴赏列表时，下一首从首曲开始，上一首从末曲开始。
+      const baseIndex = currentTrackIndex < 0 && delta < 0 ? 0 : currentTrackIndex;
       const nextIndex = (baseIndex + delta + bgmList.length) % bgmList.length;
       selectBgmUrl(bgmList[nextIndex].url);
     },

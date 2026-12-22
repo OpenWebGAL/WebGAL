@@ -1,4 +1,3 @@
-import localforage from 'localforage';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Info } from '@icon-park/react';
@@ -12,13 +11,13 @@ import useTrans from '@/hooks/useTrans';
 import { RootState, webgalStore } from '@/store/store';
 import { saveActions } from '@/store/savesReducer';
 import { resetAllData, resetOptionSet, setOptionData } from '@/store/userDataReducer';
-import { playSpeed } from '@/store/userDataInterface';
 import { showGlogalDialog } from '@/UI/GlobalDialog/GlobalDialog';
 import { NormalButton } from '@/UI/Menu/Options/NormalButton';
 import { NormalOption } from '@/UI/Menu/Options/NormalOption';
 import { OptionSlider } from '@/UI/Menu/Options/OptionSlider';
 import About from '@/UI/Menu/Options/System/About';
 import styles from '@/UI/Menu/Options/options.module.scss';
+import { parseSaveExport } from '@/UI/Menu/SaveAndLoad/parseSaveExport';
 import {
   clearAllSavesFromStorage,
   ExportGameData,
@@ -54,32 +53,22 @@ export function importSavesFromFile(
     const raw = evR.target?.result;
     if (typeof raw !== 'string') return;
     try {
-      const saveAsObj = JSON.parse(raw) as Partial<ExportGameData> | null;
-      if (
-        !saveAsObj ||
-        typeof saveAsObj !== 'object' ||
-        !saveAsObj.userData ||
-        typeof saveAsObj.userData !== 'object' ||
-        !saveAsObj.saves ||
-        typeof saveAsObj.saves !== 'object'
-      ) {
-        throw new Error('Invalid save data structure');
-      }
-      const importedUserData = saveAsObj.userData;
-      const importedSaveData = Array.isArray(saveAsObj.saves.saveData) ? saveAsObj.saves.saveData : [];
-      const importedQuickSave = saveAsObj.saves.quickSaveData;
+      const imported = parseSaveExport(raw);
       playSeDialogOpen();
       showGlogalDialog({
         title: tSystemOptions('gameSave.dialogs.import.title'),
         leftText: tSystemOptions('$common.yes'),
         rightText: tSystemOptions('$common.no'),
         leftFunc: async () => {
-          await localforage.setItem(WebGAL.gameKey, importedUserData);
-          logger.info(tSystemOptions('gameSave.dialogs.import.tip'));
-          getStorage();
-          webgalStore.dispatch(saveActions.replaceSaveGame(importedSaveData));
-          webgalStore.dispatch(saveActions.setFastSave(importedQuickSave));
-          await persistImportedSavesToStorage(importedSaveData);
+          try {
+            await persistImportedSavesToStorage(imported);
+            webgalStore.dispatch(saveActions.replaceSaveGame(imported.saves.saveData));
+            webgalStore.dispatch(saveActions.setFastSave(imported.saves.quickSaveData));
+            getStorage();
+            logger.info(tSystemOptions('gameSave.dialogs.import.tip'));
+          } catch (error) {
+            logger.error(tSystemOptions('gameSave.dialogs.import.error'), error);
+          }
         },
         rightFunc: () => {},
       });
@@ -158,17 +147,10 @@ export function System() {
   const [showLanguageSelect, setShowLanguageSelect] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
 
-  const toggleLanguageSelect = () => {
-    playSeSwitch();
-    setShowLanguageSelect(!showLanguageSelect);
-  };
-
   const toggleAbout = () => {
     playSeSwitch();
     setShowAbout(!showAbout);
   };
-
-  const getLanguageName = (lang: language) => languages[language[lang]] || '日本語';
 
   return (
     <div className={styles.Options_main_content_half}>
@@ -176,62 +158,82 @@ export function System() {
         <About onClose={toggleAbout} />
       ) : (
         <>
-          <NormalOption key="option0" title={t('autoSpeed.title')}>
+          <NormalOption key="option1" title={t('autoSpeed.title')}>
+            <OptionSlider
+              initValue={userDataState.optionData.autoSpeed}
+              uniqueID={t('autoSpeed.title')}
+              onChange={(event) => {
+                const newValue = event.target.value;
+                dispatch(setOptionData({ key: 'autoSpeed', value: Number(newValue) }));
+                setStorage();
+              }}
+            />
+          </NormalOption>
+          <NormalOption key="skipAll" title={t('skipAll.title')}>
             <NormalButton
-              textList={t('autoSpeed.options.slow', 'autoSpeed.options.medium', 'autoSpeed.options.fast')}
+              textList={t('skipAll.options.read', 'skipAll.options.all')}
               functionList={[
                 () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.slow }));
+                  dispatch(setOptionData({ key: 'skipAll', value: false }));
                   setStorage();
                 },
                 () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.normal }));
-                  setStorage();
-                },
-                () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.fast }));
+                  dispatch(setOptionData({ key: 'skipAll', value: true }));
                   setStorage();
                 },
               ]}
-              currentChecked={userDataState.optionData.autoSpeed}
+              currentChecked={userDataState.optionData.skipAll ? 1 : 0}
             />
           </NormalOption>
-          <NormalOption key="option4" title={t('language.title')}>
-            <div className={styles.language_select}>
-              <div className={styles.language_select_button} onClick={toggleLanguageSelect} onMouseEnter={playSeEnter}>
-                {getLanguageName(userDataState.optionData.language)}
-              </div>
+          <NormalOption
+            key="option7"
+            title={t('language.title')}
+            style={{ zIndex: showLanguageSelect ? 1 : undefined }}
+          >
+            <div
+              className={styles.Option_select}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setShowLanguageSelect(false);
+              }}
+            >
+              <button
+                type="button"
+                className={`${styles.Option_select_button} ${
+                  showLanguageSelect ? styles.Option_select_button_active : ''
+                }`}
+                onClick={() => {
+                  playSeSwitch();
+                  setShowLanguageSelect(!showLanguageSelect);
+                }}
+                onMouseEnter={playSeEnter}
+              >
+                {languages[language[userDataState.optionData.language]]}
+              </button>
               {showLanguageSelect && (
-                <div className={styles.language_select_dropdown}>
-                  {Object.keys(languages).map((key) => {
-                    const langValue = language[key as keyof typeof language];
+                <div className={styles.Option_select_menu}>
+                  {Object.entries(languages).map(([key, name]) => {
+                    const value = language[key as keyof typeof language] as language;
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={key}
-                        className={styles.language_select_dropdown_item}
+                        className={`${styles.Option_select_item} ${
+                          value === userDataState.optionData.language ? styles.Option_select_item_active : ''
+                        }`}
                         onClick={() => {
-                          setLanguage(langValue);
-                          toggleLanguageSelect();
+                          playSeSwitch();
+                          setLanguage(value);
+                          setShowLanguageSelect(false);
                         }}
+                        onMouseEnter={playSeEnter}
                       >
-                        {languages[key]}
-                      </div>
+                        {name}
+                      </button>
                     );
                   })}
                 </div>
               )}
             </div>
-          </NormalOption>
-          <NormalOption key="option1" title={t('skipAll.title')}>
-            <OptionSlider
-              initValue={userDataState.optionData.skipAll ? 100 : 0}
-              uniqueID="skipAll"
-              onChange={(event) => {
-                const newValue = event.target.value;
-                dispatch(setOptionData({ key: 'skipAll', value: Number(newValue) > 50 }));
-                setStorage();
-              }}
-            />
           </NormalOption>
           <NormalOption key="option2" title={t('resetData.title')}>
             <NormalButton
