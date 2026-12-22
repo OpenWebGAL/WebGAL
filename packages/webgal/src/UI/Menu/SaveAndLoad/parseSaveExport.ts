@@ -5,21 +5,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function isSave(value: unknown): value is ISaveData {
-  if (!isRecord(value)) return false;
-  const { nowStageState, sceneData, backlog } = value;
+function isStage(stage: unknown) {
+  if (!isRecord(stage)) return false;
+  const segments = stage.currentDialogSegments;
   return (
-    isRecord(nowStageState) &&
-    typeof nowStageState.showName === 'string' &&
-    typeof nowStageState.showText === 'string' &&
-    Array.isArray(nowStageState.PerformList) &&
-    isRecord(sceneData) &&
-    typeof sceneData.sceneUrl === 'string' &&
-    typeof sceneData.sceneName === 'string' &&
-    Number.isInteger(sceneData.currentSentenceId) &&
-    Array.isArray(sceneData.sceneStack) &&
-    Array.isArray(backlog) &&
-    backlog.every((entry) => isRecord(entry?.currentStageState) && isRecord(entry?.saveScene))
+    typeof stage.showName === 'string' &&
+    typeof stage.showText === 'string' &&
+    (segments === undefined || (Array.isArray(segments) && segments.every((s) => typeof s === 'string'))) &&
+    Array.isArray(stage.PerformList) &&
+    stage.PerformList.every((item) => Array.isArray(item?.script?.args))
+  );
+}
+
+function isScene(scene: unknown) {
+  return (
+    isRecord(scene) &&
+    typeof scene.sceneUrl === 'string' &&
+    typeof scene.sceneName === 'string' &&
+    Number.isInteger(scene.currentSentenceId) &&
+    Array.isArray(scene.sceneStack)
+  );
+}
+
+function isSave(value: unknown): value is ISaveData {
+  return (
+    isRecord(value) &&
+    typeof value.previewImage === 'string' &&
+    typeof value.saveTime === 'string' &&
+    isStage(value.nowStageState) &&
+    isScene(value.sceneData) &&
+    Array.isArray(value.backlog) &&
+    value.backlog.every((entry) => isStage(entry?.currentStageState) && isScene(entry?.saveScene))
   );
 }
 
