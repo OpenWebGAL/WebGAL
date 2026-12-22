@@ -8,27 +8,29 @@
 
 #### 新功能
 
-推出全新的模块化界面自定义体系。游戏内的标题界面、文本框、分支选择、存读档、设置、流程图、鉴赏、历史记录、菜单浮层、全局弹窗与底部快捷栏现已支持按界面独立更换与加载，创作者可自由组合不同布局并配合编辑器进行实时可视化调试与模拟数据预览。
-
-提供多套开箱即用的全新界面预设变体。除保持统一的默认风格外，默认模板内置了多种经典与全新变体方案，涵盖标题（经典底栏、右侧书卷等）、文本框（默认、Classic、Black、无样式基底）、分支选择（默认、极简暗色）、存读档（2×5 网格、纵向列表、分栏预览）、设置（分类标签、单页滚动）与鉴赏（经典画廊、双页签分离），满足不同题材作品的视觉风格需求。
-
-新增独立界面开发脚手架（`create-webgal-ui`）。界面开发者与创作者可通过脚手架一键创建自定义界面项目，进行本地预览调试并打包导出供游戏与编辑器直接导入使用的界面扩展包。
-
-可在 `config.txt` 中通过 `Landing_img` 自定义进入游戏前的启动图。设置启动图后，默认提示文字会自动隐藏。
+本版本没有功能更新。
 
 #### 修复
 
-修复切换对话时，句首文字在打字机动画开始前偶尔闪烁的问题。
+修复正在播放的音效不会实时响应主音量与音效音量调整的问题，以及静音时背景音乐淡出结束后未被清除的问题。
 
-修复存读档界面中，过长的对话会挤压角色名的问题。
+修复设置页中自动播放速度的保存与默认选中状态异常，恢复自动播放速度滑杆与快进模式按钮，并修正语言菜单显示与文本预览行高。
 
-修复部分情况下无法点击分支选项的问题。
+修复不同布局下存读档页定位异常的问题，并完善导入存档时的数据校验、写入失败后的原数据恢复与清除范围控制。
 
-修复清空启动图后，刷新游戏又显示旧图的问题。
+修复富文本解析中嵌套 CSS 函数、引号和未闭合标记导致显示异常的问题，以及部分情况下对话播放时长计算不准确的问题。
 
-修复从源码运行 `yarn build` 时，Rollup 可能无法编译解析器的问题。
+修复不同目录下同名场景共用已读进度的问题，统一规范场景路径识别。
 
-更新表达式求值、网络请求和开发工具相关依赖，处理已知安全告警。
+修复开启系统“减少动态效果”设置后，舞台内剧情演出动画被一并禁用的问题。
+
+修复鉴赏界面切歌、法语环境下底部控制栏显示及键盘快捷键交互异常，并优化菜单页与历史记录的按需渲染。
+
+修复快速切换模板或界面样式时，旧的异步加载请求可能覆盖最新结果的问题。
+
+修复编辑器模拟数据预览模式下修改设置、存读档或触发剧情推进可能影响真实游戏状态的问题。
+
+修复 `create-webgal-ui` 模板中宿主虚拟模块与内联样式的类型识别问题。
 
 <!-- English Translation -->
 ## Release Notes
@@ -41,27 +43,29 @@
 
 #### New Features
 
-Introduced a modular screen customization system. Individual in-game screens—including the Title screen, Textbox, Choice prompt, Save/Load screens, Options, Flowchart, Extra Gallery, Backlog, Menu overlay, Global Dialog, and Bottom Control Bar—can now be swapped and loaded independently, allowing creators to mix layouts and enjoy live visual debugging with mock data in the editor.
-
-Added multiple ready-to-use built-in screen presets. Alongside the unified default style, the default template now ships with curated preset variants covering Title (Classic bottom bar, Editorial right), Textbox (Default, Classic, Black, Bare base), Choice (Default, Sleek Dark), Save/Load (2×5 Grid, Vertical List, Split Preview), Options (Tabbed Classic, Single Scroll), and Gallery (Classic, Split Tabs).
-
-Added the custom screen scaffolding toolkit (`create-webgal-ui`), enabling creators and UI developers to quickly scaffold standalone screen projects, preview changes locally, and export screen bundles ready for games and templates.
-
-You can now set a custom startup image with `Landing_img` in `config.txt`. The image replaces the default prompt shown before entering the game.
+This version has no feature updates.
 
 #### Fixes
 
-Fixed a brief flash at the start of a new line of dialogue before the typewriter animation began.
+Fixed playing sound effects not responding in real time to main and sound effect volume changes, and fixed muted BGM not being cleared after fading out.
 
-Fixed long dialogue squeezing the speaker’s name in save and load slots.
+Fixed saving and default selection of auto-play speed in Options, restored the auto-play speed slider and skip mode buttons, and fixed language menu display and text preview line height.
 
-Fixed an issue that could prevent players from clicking choices.
+Fixed save/load page positioning across different layouts, and improved save import validation, rollback on write failure, and clear-data scoping.
 
-Fixed a cleared startup image reappearing when the game was reloaded.
+Fixed rich text rendering issues with nested CSS functions, quotes, and unclosed tags, as well as inaccurate dialogue duration calculation in some cases.
 
-Fixed a Rollup issue that could cause `yarn build` to fail when compiling the parser from source.
+Fixed scenes with the same filename in different folders sharing read history by unifying scene path normalization.
 
-Updated dependencies for expression evaluation, network requests, and development tools to address known security alerts.
+Fixed stage performance animations being disabled when the operating system's reduced-motion setting is enabled.
+
+Fixed track switching in the Extra gallery, bottom control panel display in French, and keyboard shortcut interactions, while mounting menu tabs and rendering backlog entries on demand.
+
+Fixed stale async requests potentially overwriting newer templates or screen styles when switching rapidly.
+
+Fixed options, save/load, and story progression actions in editor mock-data preview mode potentially affecting real game state.
+
+Fixed TypeScript type recognition for host virtual modules and inline styles in the `create-webgal-ui` template.
 
 <!-- Japanese Translation -->
 ## リリースノート
@@ -74,24 +78,26 @@ Updated dependencies for expression evaluation, network requests, and developmen
 
 #### 新機能
 
-モジュール式の画面カスタマイズ仕組みを新たに導入しました。タイトル画面、テキストボックス、選択肢、セーブ／ロード画面、設定、フローチャート、鑑賞、バックログ、メニューオーバーレイ、確認ダイアログ、下部コントロールバーなどの各画面を個別に差し替えて読み込めるようになり、エディター上でのリアルタイム調整やテストデータを用いたプレビューにも対応しました。
-
-すぐに使える多彩な画面プリセットバリエーションを追加しました。統一感のある標準デザインに加えて、タイトル（クラシック下部バー、右寄せエディトリアル）、テキストボックス（標準、Classic、Black、無装飾ベース）、選択肢（標準、ダークミニマル）、セーブ／ロード（2×5 グリッド、縦リスト、プレビュー分割）、設定（タブ切り替え、単ページスクロール）、鑑賞（クラシック、タブ分割）の各バリエーションを標準テンプレートに同梱しています。
-
-カスタム画面開発用のスキャフォールドツール（`create-webgal-ui`）を追加し、独立した画面プロジェクトの作成からローカルプレビュー、ゲームやテンプレートでそのまま読み込める画面パッケージの出力までを手軽に行えるようになりました。
-
-`config.txt` の `Landing_img` でゲーム開始前の画像を指定できるようになりました。画像を指定すると、標準の案内文は非表示になります。
+このバージョンでは機能の更新はありません。
 
 #### 修正
 
-セリフが切り替わる際、タイプライター演出が始まる前に文頭の文字が一瞬ちらつくことがある問題を修正しました。
+再生中の効果音がメイン音量や効果音音量の変更にリアルタイムで反映されない問題、およびミュート中に BGM のフェードアウトが完了してもクリアされない問題を修正しました。
 
-セーブ・ロード画面で、長いセリフによって話者名の表示欄が狭くなる問題を修正しました。
+設定画面でオート再生速度の保存や既定の選択状態が正しくない問題を修正し、オート再生速度スライダーと早送りモードボタンを復元したほか、言語メニュー表示とテキストプレビューの行間を修正しました。
 
-選択肢をクリックできないことがある問題を修正しました。
+レイアウトごとのセーブ・ロード画面のページ位置ずれを修正し、セーブデータ読み込み時の検証、書き込み失敗時の復元処理、データ削除範囲の制御を改善しました。
 
-起動画像の設定を解除しても、ゲームを再読み込みすると以前の画像が再び表示される問題を修正しました。
+リッチテキスト解析でネストされた CSS 関数、引用符、閉じられていないタグによって表示が崩れる問題、および一部状況でセリフの表示時間計算が不正確になる問題を修正しました。
 
-ソースから `yarn build` を実行した際、Rollup でパーサーのビルドに失敗することがある問題を修正しました。
+異なるディレクトリにある同名シーンで既読履歴が共有されてしまう問題を修正し、シーンパスの正規化を統一しました。
 
-式の評価、通信、開発ツールに関連する依存パッケージを更新し、既知のセキュリティ警告に対処しました。
+OS の「視差効果を減らす／モーションを減らす」設定が有効な場合に、ステージ内の演出アニメーションまで無効になってしまう問題を修正しました。
+
+鑑賞画面での曲切り替え、フランス語環境での下部コントロールバー表示、キーボードショートカットの挙動を修正し、メニュータブとバックログのオンデマンド描画を最適化しました。
+
+テンプレートや画面スタイルを素早く切り替えた際、古い非同期読み込み結果が最新の状態を上書きしてしまうことがある問題を修正しました。
+
+エディターのモックデータプレビュー中に設定変更・セーブ／ロード・進行操作を行うと実際のゲーム状態へ影響することがある問題を修正しました。
+
+`create-webgal-ui` テンプレートでホストの仮想モジュールやインラインスタイルの型が正しく認識されない問題を修正しました。
