@@ -1,4 +1,3 @@
-import localforage from 'localforage';
 import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Info } from '@icon-park/react';
@@ -18,6 +17,7 @@ import { NormalOption } from '@/UI/Menu/Options/NormalOption';
 import { OptionSlider } from '@/UI/Menu/Options/OptionSlider';
 import About from '@/UI/Menu/Options/System/About';
 import styles from '@/UI/Menu/Options/options.module.scss';
+import { parseSaveExport } from '@/UI/Menu/SaveAndLoad/parseSaveExport';
 import {
   clearAllSavesFromStorage,
   ExportGameData,
@@ -53,32 +53,22 @@ export function importSavesFromFile(
     const raw = evR.target?.result;
     if (typeof raw !== 'string') return;
     try {
-      const saveAsObj = JSON.parse(raw) as Partial<ExportGameData> | null;
-      if (
-        !saveAsObj ||
-        typeof saveAsObj !== 'object' ||
-        !saveAsObj.userData ||
-        typeof saveAsObj.userData !== 'object' ||
-        !saveAsObj.saves ||
-        typeof saveAsObj.saves !== 'object'
-      ) {
-        throw new Error('Invalid save data structure');
-      }
-      const importedUserData = saveAsObj.userData;
-      const importedSaveData = Array.isArray(saveAsObj.saves.saveData) ? saveAsObj.saves.saveData : [];
-      const importedQuickSave = saveAsObj.saves.quickSaveData;
+      const imported = parseSaveExport(raw);
       playSeDialogOpen();
       showGlogalDialog({
         title: tSystemOptions('gameSave.dialogs.import.title'),
         leftText: tSystemOptions('$common.yes'),
         rightText: tSystemOptions('$common.no'),
         leftFunc: async () => {
-          await localforage.setItem(WebGAL.gameKey, importedUserData);
-          logger.info(tSystemOptions('gameSave.dialogs.import.tip'));
-          getStorage();
-          webgalStore.dispatch(saveActions.replaceSaveGame(importedSaveData));
-          webgalStore.dispatch(saveActions.setFastSave(importedQuickSave));
-          await persistImportedSavesToStorage(importedSaveData);
+          try {
+            await persistImportedSavesToStorage(imported);
+            webgalStore.dispatch(saveActions.replaceSaveGame(imported.saves.saveData));
+            webgalStore.dispatch(saveActions.setFastSave(imported.saves.quickSaveData));
+            getStorage();
+            logger.info(tSystemOptions('gameSave.dialogs.import.tip'));
+          } catch (error) {
+            logger.error(tSystemOptions('gameSave.dialogs.import.error'), error);
+          }
         },
         rightFunc: () => {},
       });
