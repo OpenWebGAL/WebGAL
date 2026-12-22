@@ -152,6 +152,7 @@ export interface OptionsScreenProps extends ScreenCommonProps {
   isFullscreenSupported: boolean;
   isFullscreen: boolean;
   previewBgUrl: string;
+  previewLineHeight?: number;
   version: string;
   onChangeOption: <K extends keyof IOptionData>(key: K, value: IOptionData[K]) => void;
   onChangeLanguage: (lang: number) => void;

@@ -12,7 +12,6 @@ import {
   ISetUserDataPayload,
   IUserData,
   fullScreenOption,
-  playSpeed,
   textSize,
   voiceOption,
 } from '@/store/userDataInterface';
@@ -24,7 +23,7 @@ const initialOptionSet: IOptionData = {
   slPage: 1,
   volumeMain: 100, // 主音量
   textSpeed: 50, // 文字速度
-  autoSpeed: playSpeed.normal, // 自动播放速度
+  autoSpeed: 50, // 自动播放速度
   textSize: textSize.medium,
   vocalVolume: 100, // 语音音量
   bgmVolume: 25, // 背景音乐音量

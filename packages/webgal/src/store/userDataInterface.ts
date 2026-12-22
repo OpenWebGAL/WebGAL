@@ -3,15 +3,6 @@ import { language } from '@/config/language';
 import { IBacklogItem } from '@/Core/Modules/backlog';
 import { ISceneEntry } from '@/Core/Modules/scene';
 
-/**
- * 播放速度的枚举类型
- */
-export enum playSpeed {
-  slow = 0,
-  normal = 50,
-  fast = 100,
-}
-
 export enum textSize {
   small,
   medium,

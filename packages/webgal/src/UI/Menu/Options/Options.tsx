@@ -7,6 +7,7 @@ import useFullScreen from '@/hooks/useFullScreen';
 import useLanguage from '@/hooks/useLanguage';
 import useSoundEffect from '@/hooks/useSoundEffect';
 import { useStageState } from '@/hooks/useStageState';
+import { getTextLineHeight } from '@/hooks/useTextOptions';
 import useTrans from '@/hooks/useTrans';
 import { MENU_BUILTIN_SCREENS } from '@/screens/menu';
 import { registerBuiltInScreens } from '@/screens/screenRegistry';
@@ -32,6 +33,7 @@ export const Options: FC<OptionsConnectorProps> = ({ visible = true }) => {
   const { playSeDialogOpen } = useSoundEffect();
   const dispatch = useDispatch();
   const optionData = useSelector((state: RootState) => state.userData.optionData);
+  const lineHeight = useSelector((state: RootState) => state.userData.globalGameVar.Line_height);
   const fontOptions = useSelector((state: RootState) => state.GUI.fontOptions);
   const stageState = useStageState();
   const previewBgUrl = stageState.bgName;
@@ -67,6 +69,7 @@ export const Options: FC<OptionsConnectorProps> = ({ visible = true }) => {
         isFullscreenSupported,
         isFullscreen,
         previewBgUrl,
+        previewLineHeight: getTextLineHeight(optionData.textSize, lineHeight),
         version: __INFO.version,
         onChangeOption: (key, value) => {
           dispatch(setOptionData({ key, value }));

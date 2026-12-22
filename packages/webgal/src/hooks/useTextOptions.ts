@@ -1,5 +1,11 @@
 import { textSize } from '@/store/userDataInterface';
 
+export function getTextLineHeight(size: number, configured: unknown) {
+  const height = Number(configured);
+  if (Number.isFinite(height) && height > 0) return height;
+  return size === textSize.medium ? 2.2 : 2;
+}
+
 export function getTextLineLimit(size: number, maxLine: unknown) {
   const lineLimit = Number(maxLine);
   return Number.isNaN(lineLimit) ? (size === textSize.small ? 3 : 2) : lineLimit;

@@ -707,6 +707,9 @@ export function OptionsTabbedClassicScreen(props: OptionsScreenProps) {
   const { rootProps } = useScreenParts('options', OPTIONS_TABBED_PARTS, OPTIONS_TABBED_DEFAULT_CSS);
   const [activeTab, setActiveTab] = useState<OptionTab>('system');
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  useEffect(() => {
+    if (!visible) setShowLanguageMenu(false);
+  }, [visible]);
   const [showAbout, setShowAbout] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -823,33 +826,24 @@ export function OptionsTabbedClassicScreen(props: OptionsScreenProps) {
                     <div className="NormalOption">
                       <div className="NormalOption_title">{t('menu.options.pages.system.options.autoSpeed.title')}</div>
                       <div className="NormalOption_content">
-                        {(
-                          [
-                            [0, t('menu.options.pages.system.options.autoSpeed.options.slow')],
-                            [50, t('menu.options.pages.system.options.autoSpeed.options.medium')],
-                            [100, t('menu.options.pages.system.options.autoSpeed.options.fast')],
-                          ] as const
-                        ).map(([val, label]) => (
-                          <button
-                            key={val}
-                            type="button"
-                            className={`NormalButton${optionData.autoSpeed === val ? ' active' : ''}`}
-                            onMouseEnter={playSe.enter}
-                            onClick={() => {
-                              playSe.switch();
-                              onChangeOption('autoSpeed', val);
-                            }}
-                          >
-                            <span className="NormalButton_text">{label}</span>
-                          </button>
-                        ))}
+                        <OptionSliderControl
+                          id="autoSpeed"
+                          value={optionData.autoSpeed}
+                          onEnter={playSe.enter}
+                          onChange={(val) => onChangeOption('autoSpeed', val)}
+                        />
                       </div>
                     </div>
 
-                    <div className="NormalOption">
+                    <div className="NormalOption" style={{ zIndex: showLanguageMenu ? 1 : undefined }}>
                       <div className="NormalOption_title">{t('menu.options.pages.system.options.language.title')}</div>
                       <div className="NormalOption_content">
-                        <div className="Option_select">
+                        <div
+                          className="Option_select"
+                          onBlur={(event) => {
+                            if (!event.currentTarget.contains(event.relatedTarget)) setShowLanguageMenu(false);
+                          }}
+                        >
                           <button
                             type="button"
                             className={`Option_select_button${showLanguageMenu ? ' active' : ''}`}
@@ -887,12 +881,25 @@ export function OptionsTabbedClassicScreen(props: OptionsScreenProps) {
                     <div className="NormalOption">
                       <div className="NormalOption_title">{t('menu.options.pages.system.options.skipAll.title')}</div>
                       <div className="NormalOption_content">
-                        <OptionSliderControl
-                          id="skipAll"
-                          value={optionData.skipAll ? 100 : 0}
-                          onEnter={playSe.enter}
-                          onChange={(val) => onChangeOption('skipAll', val > 50)}
-                        />
+                        {(
+                          [
+                            [false, t('menu.options.pages.system.options.skipAll.options.read')],
+                            [true, t('menu.options.pages.system.options.skipAll.options.all')],
+                          ] as const
+                        ).map(([val, label]) => (
+                          <button
+                            key={String(val)}
+                            type="button"
+                            className={`NormalButton${optionData.skipAll === val ? ' active' : ''}`}
+                            onMouseEnter={playSe.enter}
+                            onClick={() => {
+                              playSe.switch();
+                              onChangeOption('skipAll', val);
+                            }}
+                          >
+                            <span className="NormalButton_text">{label}</span>
+                          </button>
+                        ))}
                       </div>
                     </div>
 
@@ -1109,7 +1116,7 @@ export function OptionsTabbedClassicScreen(props: OptionsScreenProps) {
                             className="Options_preview_dialog"
                             style={{
                               fontSize: `${getPreviewFontSizePx(optionData.textSize)}px`,
-                              lineHeight: optionData.textSize === 1 ? '2.2em' : '2em',
+                              lineHeight: `${props.previewLineHeight ?? (optionData.textSize === 1 ? 2.2 : 2)}em`,
                             }}
                           >
                             {renderRichText(t('menu.options.pages.display.options.textPreview.text'), {

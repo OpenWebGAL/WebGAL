@@ -3,10 +3,9 @@ import { ReactNode, useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { RootState } from '@/store/store';
 import { useFontFamily } from '@/hooks/useFontFamily';
-import { getTextLineLimit, useTextAnimationDuration, useTextDelay } from '@/hooks/useTextOptions';
+import { getTextLineHeight, getTextLineLimit, useTextAnimationDuration, useTextDelay } from '@/hooks/useTextOptions';
 import { getTextSize } from '@/UI/getTextSize';
 import { match } from '@/Core/util/match';
-import { textSize } from '@/store/userDataInterface';
 import useEscape from '@/hooks/useEscape';
 import { useStageState } from '@/hooks/useStageState';
 import { concatTextLines } from './concatTextLines';
@@ -67,9 +66,7 @@ export const TextBox = () => {
     };
   }, []);
 
-  const customLineHeight = Number(userDataState.globalGameVar.Line_height);
-  const defaultLineHeight = textSizeState === textSize.medium ? 2.2 : 2;
-  const lineHeight = !Number.isNaN(customLineHeight) && customLineHeight > 0 ? customLineHeight : defaultLineHeight;
+  const lineHeight = getTextLineHeight(textSizeState, userDataState.globalGameVar.Line_height);
   const fontSizePercent = Number.parseFloat(size) || getTextSize(textSizeState);
   const mockSample = mockDataEnabled ? getMockTextBoxSample() : null;
   const isTextboxPreview = activeUiScreen === 'textbox';
