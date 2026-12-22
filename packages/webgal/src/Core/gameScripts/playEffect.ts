@@ -28,6 +28,12 @@ export const playEffect = (sentence: ISentence): IPerform => {
   }
   let isOver = false;
   let seElement: HTMLAudioElement | null = null;
+  let unsubscribeVolume: (() => void) | undefined;
+  // 循环音效出错时不会自动卸载，需在结束和手动停止时都取消订阅。
+  const stopVolumeSync = () => {
+    unsubscribeVolume?.();
+    unsubscribeVolume = undefined;
+  };
   if (!url || url === WEBGAL_NONE) {
     return createNonePerform({ blockingAuto: false });
   }
@@ -44,12 +50,17 @@ export const playEffect = (sentence: ISentence): IPerform => {
       if (isLoop) {
         seElement.loop = true;
       }
-      const userDataState = webgalStore.getState().userData;
-      const mainVol = userDataState.optionData.volumeMain;
-      const seVol = mainVol * 0.01 * (userDataState.optionData?.seVolume ?? 100) * 0.01 * volume * 0.01;
-      seElement.volume = seVol;
+      const syncVolume = () => {
+        if (!seElement) return;
+        const { volumeMain, seVolume } = webgalStore.getState().userData.optionData;
+        const nextVolume = (volumeMain / 100) * ((seVolume ?? 100) / 100) * (volume / 100);
+        if (seElement.volume !== nextVolume) seElement.volume = nextVolume;
+      };
+      syncVolume();
+      unsubscribeVolume = webgalStore.subscribe(syncVolume);
       seElement.currentTime = 0;
       const endFunc = () => {
+        stopVolumeSync();
         isOver = true;
         WebGAL.gameplay.performController.unmountPerform(performInitName);
       };
@@ -58,7 +69,7 @@ export const playEffect = (sentence: ISentence): IPerform => {
         logger.error(`播放效果音失败: ${url}`);
         endFunc();
       });
-      seElement.play().catch(() => {});
+      seElement.play().catch(stopVolumeSync);
     },
     blockingAuto(): boolean {
       if (isLoop) return false;
@@ -68,6 +79,7 @@ export const playEffect = (sentence: ISentence): IPerform => {
       return false;
     },
     stopFunction(): void {
+      stopVolumeSync();
       if (!seElement) return;
       seElement.onended = null;
       seElement.pause();
