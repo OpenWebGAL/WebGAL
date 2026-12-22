@@ -1,10 +1,11 @@
-import { FC, useEffect, useMemo } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { __INFO } from '@/config/info';
 import languages, { language } from '@/config/language';
 import { getStorage, setStorage } from '@/Core/controller/storage/storageController';
 import useFullScreen from '@/hooks/useFullScreen';
-import useLanguage from '@/hooks/useLanguage';
+import useLanguage, { getLanguageName } from '@/hooks/useLanguage';
 import useSoundEffect from '@/hooks/useSoundEffect';
 import { useStageState } from '@/hooks/useStageState';
 import { getTextLineHeight } from '@/hooks/useTextOptions';
@@ -13,8 +14,9 @@ import { MENU_BUILTIN_SCREENS } from '@/screens/menu';
 import { registerBuiltInScreens } from '@/screens/screenRegistry';
 import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
 import { useUiCommonProps } from '@/screens/stage/shared';
+import { useUiMockDataEnabled } from '@/sdk/mockData';
 import { RootState } from '@/store/store';
-import { setOptionData } from '@/store/userDataReducer';
+import { initState, setOptionData } from '@/store/userDataReducer';
 import {
   exportSavesToJsonFile,
   importSavesFromFile,
@@ -32,7 +34,11 @@ export interface OptionsConnectorProps {
 export const Options: FC<OptionsConnectorProps> = ({ visible = true }) => {
   const { playSeDialogOpen } = useSoundEffect();
   const dispatch = useDispatch();
-  const optionData = useSelector((state: RootState) => state.userData.optionData);
+  const savedOptions = useSelector((state: RootState) => state.userData.optionData);
+  const mock = useUiMockDataEnabled();
+  const [preview, setPreview] = useState(savedOptions);
+  const optionData = mock ? preview : savedOptions;
+  const { i18n } = useTranslation();
   const lineHeight = useSelector((state: RootState) => state.userData.globalGameVar.Line_height);
   const fontOptions = useSelector((state: RootState) => state.GUI.fontOptions);
   const stageState = useStageState();
@@ -47,7 +53,10 @@ export const Options: FC<OptionsConnectorProps> = ({ visible = true }) => {
   const uiCommon = useUiCommonProps();
   const tSystemOptions = useTrans('menu.options.pages.system.options.');
 
-  useEffect(getStorage, []);
+  useEffect(() => {
+    if (mock) setPreview(savedOptions);
+    else if (visible) getStorage();
+  }, [mock, visible]);
 
   const languageOptions = useMemo(
     () =>
@@ -71,18 +80,25 @@ export const Options: FC<OptionsConnectorProps> = ({ visible = true }) => {
         previewBgUrl,
         previewLineHeight: getTextLineHeight(optionData.textSize, lineHeight),
         version: __INFO.version,
+        ...uiCommon,
+        t: mock ? i18n.getFixedT(getLanguageName(preview.language)) : uiCommon.t,
         onChangeOption: (key, value) => {
+          if (mock) return setPreview((prev) => ({ ...prev, [key]: value }));
           dispatch(setOptionData({ key, value }));
           setStorage();
         },
-        onChangeLanguage: (lang) => setLanguage(lang as language),
+        onChangeLanguage: (lang) => {
+          if (mock) return setPreview((prev) => ({ ...prev, language: lang }));
+          setLanguage(lang as language);
+        },
         onToggleFullscreen: (enable) => (enable ? enterFullscreen() : exitFullscreen()),
-        onResetSaves: () => requestResetSavesDialog(tSystemOptions, playSeDialogOpen),
-        onResetOptions: () => requestResetOptionsDialog(tSystemOptions, playSeDialogOpen),
-        onResetAll: () => requestResetAllDialog(tSystemOptions, playSeDialogOpen),
-        onExportSaves: () => void exportSavesToJsonFile(),
-        onImportSaves: (file) => importSavesFromFile(file, tSystemOptions, playSeDialogOpen),
-        ...uiCommon,
+        onResetSaves: () => !mock && requestResetSavesDialog(tSystemOptions, playSeDialogOpen),
+        onResetOptions: () =>
+          mock ? setPreview(initState.optionData) : requestResetOptionsDialog(tSystemOptions, playSeDialogOpen),
+        onResetAll: () =>
+          mock ? setPreview(initState.optionData) : requestResetAllDialog(tSystemOptions, playSeDialogOpen),
+        onExportSaves: () => !mock && void exportSavesToJsonFile(),
+        onImportSaves: (file) => !mock && importSavesFromFile(file, tSystemOptions, playSeDialogOpen),
       }}
     />
   );

@@ -37,10 +37,10 @@ export default function Title() {
         enableExtra: mockDataEnabled ? true : GUIState.enableAppreciationMode,
         hasAppreciationItems: mockDataEnabled ? true : hasAppreciationItems,
         onStart: () => {
-          startGame();
+          if (!mockDataEnabled) startGame();
         },
         onContinue: () => {
-          if (fastSaveData) {
+          if (!mockDataEnabled && fastSaveData) {
             continueGame();
           }
         },

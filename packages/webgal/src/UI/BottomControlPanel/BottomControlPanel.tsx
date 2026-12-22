@@ -50,7 +50,7 @@ export const BottomControlPanel = () => {
 
   const isPreviewActive = activeUiScreen === 'bottomControlPanel';
   const visible = (GUIStore.showTextBox && stageState.enableFilm === '') || isPreviewActive;
-  const quickSavePreview = saveData[0] ?? (mockDataEnabled ? getMockQuickSavePreview() : null);
+  const quickSavePreview = mockDataEnabled ? getMockQuickSavePreview() : saveData[0] ?? null;
 
   return (
     <ScreenSlotRenderer
@@ -84,18 +84,20 @@ export const BottomControlPanel = () => {
           }
         },
         onToggleAuto: () => {
+          if (mockDataEnabled) return;
           switchAuto();
           setIsAuto(WebGAL.gameplay.isAuto);
         },
         onToggleFast: () => {
+          if (mockDataEnabled) return;
           switchFast();
           setIsFast(WebGAL.gameplay.isFast);
         },
         onQuickSave: () => {
-          saveGame(0);
+          if (!mockDataEnabled) saveGame(0);
         },
         onQuickLoad: () => {
-          loadGame(0);
+          if (!mockDataEnabled) loadGame(0);
         },
         onOpenSave: () => {
           setMenuPanel(MenuPanelTag.Save);

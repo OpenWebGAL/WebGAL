@@ -3,6 +3,7 @@ import { nextSentence } from '@/Core/controller/gamePlay/nextSentence';
 import { fastSaveGame } from '@/Core/controller/storage/fastSaveLoad';
 import { setStorage } from '@/Core/controller/storage/storageController';
 import { WebGAL } from '@/Core/WebGAL';
+import { isUiMockDataEnabled } from '@/sdk/mockData';
 import { useGenSyncRef } from '@/hooks/useGenSyncRef';
 import { useMounted, useUnMounted, useUpdated } from '@/hooks/useLifeCycle';
 import { componentsVisibility, MenuPanelTag } from '@/store/guiInterface';
@@ -254,6 +255,7 @@ export function useFastSaveBeforeUnloadPage() {
 function useGameActive<T = any>(GUIStore: T & any): () => boolean {
   return useCallback(() => {
     return (
+      !isUiMockDataEnabled() &&
       !GUIStore.current.showTitle &&
       !GUIStore.current.showMenuPanel &&
       !GUIStore.current.showBacklog &&
@@ -402,6 +404,7 @@ function useToggleFullScreen() {
     };
   }, []);
   useEffect(() => {
+    if (isUiMockDataEnabled()) return;
     dispatch(setOptionData({ key: 'fullScreen', value: isFullScreen ? 0 : 1 }));
     if (WebGAL.gameKey) setStorage();
   }, [isFullScreen]);
