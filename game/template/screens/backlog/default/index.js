@@ -4,6 +4,7 @@ if (!__WEBGAL_SDK__) {
 }
 const { jsx: _jsx, jsxs: _jsxs } = __WEBGAL_SDK__.jsxRuntime;
 const { CloseSmall, Return, VolumeNotice } = __WEBGAL_SDK__.icons;
+const { memo, useEffect, useRef, useState } = __WEBGAL_SDK__.react;
 const installGlobalUiSdk = () => __WEBGAL_SDK__;
 function getUiSdk() {
     return (typeof window !== 'undefined' ? window.__WEBGAL_UI_SDK__ : undefined) ?? installGlobalUiSdk();
@@ -187,24 +188,45 @@ const BACKLOG_DEFAULT_CSS = `
   }
 }
 `.trim();
+const PAGE_SIZE = 20;
+const BacklogText = memo(function BacklogText({ className, text }) {
+    return _jsx("div", { className: className, children: text && getUiSdk().renderRichText(text, { replaceSpaceWithNbsp: false }) });
+});
 export function BacklogScreen(props) {
     const sdk = getUiSdk();
     const { rootProps } = sdk.useScreenParts('backlog', BACKLOG_PARTS, BACKLOG_DEFAULT_CSS);
+    const [limit, setLimit] = useState(PAGE_SIZE);
+    const nextPage = useRef(null);
+    useEffect(() => {
+        if (!props.visible) {
+            setLimit(PAGE_SIZE);
+            return;
+        }
+        const target = nextPage.current;
+        if (!target || limit >= props.items.length)
+            return;
+        const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting)
+                setLimit(limit + PAGE_SIZE);
+        });
+        observer.observe(target);
+        return () => observer.disconnect();
+    }, [props.visible, props.items, limit]);
     if (!props.visible)
         return null;
     const scrollAttr = { [props.scrollContainerAttr]: 'true' };
     return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "Backlog_main", children: [_jsxs("div", { className: "Backlog_top", children: [_jsx("button", { type: "button", className: "Backlog_close", onClick: () => {
                                 props.playSe.click();
                                 props.onClose();
-                            }, onMouseEnter: props.playSe.enter, children: _jsx(CloseSmall, { theme: "outline", size: "102.4px", fill: "#ffffff", strokeWidth: 3 }) }), _jsx("div", { className: "Backlog_title", children: props.t('gaming.buttons.backlog') })] }), _jsx("div", { className: "Backlog_content", ...scrollAttr, children: props.items.map((item, idx) => {
+                            }, onMouseEnter: props.playSe.enter, children: _jsx(CloseSmall, { theme: "outline", size: "102.4px", fill: "#ffffff", strokeWidth: 3 }) }), _jsx("div", { className: "Backlog_title", children: props.t('gaming.buttons.backlog') })] }), _jsx("div", { className: "Backlog_content", ...scrollAttr, children: props.items.slice(0, limit).map((item, idx) => {
                         const isPlaying = props.playingIndex === item.index;
-                        return (_jsxs("div", { className: "Backlog_item", style: { animationDelay: `${20 * ((idx - 1) % 20)}ms` }, children: [_jsxs("div", { className: "Backlog_item_meta", children: [_jsxs("div", { className: "Backlog_item_actions", children: [_jsx("button", { type: "button", className: "Backlog_item_action", onClick: () => {
+                        return (_jsxs("div", { ref: idx === limit - 5 ? nextPage : undefined, className: "Backlog_item", style: { animationDelay: `${20 * (idx % PAGE_SIZE)}ms` }, children: [_jsxs("div", { className: "Backlog_item_meta", children: [_jsxs("div", { className: "Backlog_item_actions", children: [_jsx("button", { type: "button", className: "Backlog_item_action", onClick: () => {
                                                         props.playSe.click();
                                                         props.onJump(item.index);
                                                     }, onMouseEnter: props.playSe.enter, children: _jsx(Return, { theme: "outline", size: "0.8em", fill: "#ffffff", strokeWidth: 3 }) }), item.vocalUrl !== '' && (_jsx("button", { type: "button", className: `Backlog_item_action${isPlaying ? ' active' : ''}`, onClick: () => {
                                                         props.playSe.click();
                                                         props.onToggleVocal(item.index);
-                                                    }, onMouseEnter: props.playSe.enter, children: _jsx(VolumeNotice, { theme: "outline", size: "0.8em", fill: "#ffffff", strokeWidth: 3 }) }))] }), _jsx("div", { className: "Backlog_item_name", children: item.speaker !== '' ? sdk.renderRichText(item.speaker, { replaceSpaceWithNbsp: false }) : null })] }), _jsx("div", { className: "Backlog_item_text", children: sdk.renderRichText(item.text, { replaceSpaceWithNbsp: false }) })] }, `${item.sentenceId}-${item.index}`));
+                                                    }, onMouseEnter: props.playSe.enter, children: _jsx(VolumeNotice, { theme: "outline", size: "0.8em", fill: "#ffffff", strokeWidth: 3 }) }))] }), _jsx(BacklogText, { className: "Backlog_item_name", text: item.speaker })] }), _jsx(BacklogText, { className: "Backlog_item_text", text: item.text })] }, `${item.sentenceId}-${item.index}`));
                     }) })] }) }));
 }
 export const BACKLOG_DEFAULT_VARIANT = {

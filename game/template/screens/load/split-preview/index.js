@@ -367,7 +367,7 @@ function getTotalPages(savesByIndex, currentPage) {
 export function LoadSplitPreviewScreen(props) {
     const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
     const { rootProps } = useScreenParts('load', LOAD_SPLIT_PARTS, LOAD_SPLIT_DEFAULT_CSS);
-    const safePage = Math.max(1, slPage);
+    const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
     const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
     const endIndex = startIndex + SLOTS_PER_PAGE - 1;
     const [previewSlotIndex, setPreviewSlotIndex] = useState(startIndex);
@@ -381,8 +381,8 @@ export function LoadSplitPreviewScreen(props) {
     const slots = useMemo(() => Array.from({ length: SLOTS_PER_PAGE }, (_, i) => startIndex + i), [startIndex]);
     useEffect(() => {
         const firstOccupied = slots.find((idx) => Boolean(savesByIndex[idx]));
-        setPreviewSlotIndex(firstOccupied ?? startIndex);
-    }, [safePage, startIndex]);
+        setPreviewSlotIndex(props.slSlot && slots.includes(props.slSlot) ? props.slSlot : firstOccupied ?? startIndex);
+    }, [visible, props.slSlot, slots, startIndex]);
     if (!visible)
         return null;
     const activeSlot = slots.includes(previewSlotIndex) ? previewSlotIndex : startIndex;
@@ -391,7 +391,7 @@ export function LoadSplitPreviewScreen(props) {
                                 const isActive = page === safePage;
                                 return (_jsx("button", { type: "button", className: `Load_Split_pageButton${isActive ? ' active' : ''}`, onMouseEnter: playSe.enter, onClick: () => {
                                         playSe.pageChange();
-                                        onSelectPage(page);
+                                        onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                                     }, children: _jsx("span", { className: "Load_Split_pageText", children: page }) }, page));
                             }) })] }), _jsxs("div", { className: "Load_Split_body", children: [_jsx("div", { className: "Load_Split_preview", children: previewSave ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Load_Split_previewTop", children: [_jsx("div", { className: "Load_Split_previewIndex", children: previewSave.index }), _jsx("div", { className: "Load_Split_previewTime", children: previewSave.saveTime })] }), _jsx("div", { className: "Load_Split_previewImgWrap", children: _jsx("img", { src: resolveScreenAssetUrl(previewSave.previewImage), alt: "preview" }) }), _jsxs("div", { className: "Load_Split_previewBody", children: [_jsx("div", { className: "Load_Split_previewSpeaker", children: previewSave.nowStageState.showName === ''
                                                     ? '\u00A0'
@@ -404,7 +404,7 @@ export function LoadSplitPreviewScreen(props) {
                                     }, onFocus: () => setPreviewSlotIndex(slotIndex), onClick: () => {
                                         if (!save)
                                             return;
-                                        onSlotAction(slotIndex);
+                                        onSlotAction(slotIndex, safePage);
                                     }, children: save ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Load_Split_cardTop", children: [_jsx("div", { className: "Load_Split_cardIndex", children: save.index }), _jsx("div", { className: "Load_Split_cardDate", children: save.saveTime })] }), _jsx("div", { className: "Load_Split_cardThumb", children: _jsx("img", { src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsx("div", { className: "Load_Split_cardFooter", children: _jsx("span", { className: "Load_Split_cardFooter_text", children: save.nowStageState.showName === ''
                                                         ? '\u00A0'
                                                         : renderRichText(save.nowStageState.showName, { replaceSpaceWithNbsp: true }) }) })] })) : null }, slotIndex));

@@ -284,7 +284,7 @@ function getTotalPages(savesByIndex, currentPage) {
 export function LoadListVerticalScreen(props) {
     const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
     const { rootProps } = useScreenParts('load', LOAD_LIST_PARTS, LOAD_LIST_DEFAULT_CSS);
-    const safePage = Math.max(1, slPage);
+    const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
     const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
     const endIndex = startIndex + SLOTS_PER_PAGE - 1;
     useEffect(() => {
@@ -301,14 +301,14 @@ export function LoadListVerticalScreen(props) {
                                 const isActive = page === safePage;
                                 return (_jsx("button", { type: "button", className: `Load_List_pageButton${isActive ? ' active' : ''}`, onMouseEnter: playSe.enter, onClick: () => {
                                         playSe.pageChange();
-                                        onSelectPage(page);
+                                        onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                                     }, children: _jsx("span", { className: "Load_List_pageText", children: page }) }, page));
                             }) })] }), _jsx("div", { className: "Load_List_content", children: slots.map((slotIndex, order) => {
                         const save = savesByIndex[slotIndex];
                         return (_jsxs("button", { type: "button", className: `Load_List_row${save ? '' : ' Load_List_row_empty'}`, style: { animationDelay: `${order * 35}ms` }, onMouseEnter: playSe.enter, onClick: () => {
                                 if (!save)
                                     return;
-                                onSlotAction(slotIndex);
+                                onSlotAction(slotIndex, safePage);
                             }, children: [_jsx("div", { className: "Load_List_rowIndex", children: _jsx("span", { className: "Load_List_rowIndex_text", children: slotIndex }) }), save ? (_jsxs(_Fragment, { children: [_jsx("div", { className: "Load_List_rowThumb", children: _jsx("img", { src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsxs("div", { className: "Load_List_rowBody", children: [_jsxs("div", { className: "Load_List_rowMeta", children: [_jsx("span", { className: "Load_List_rowSpeaker", children: save.nowStageState.showName === ''
                                                                 ? '\u00A0'
                                                                 : renderRichText(save.nowStageState.showName, { replaceSpaceWithNbsp: true }) }), _jsx("span", { className: "Load_List_rowTime", children: save.saveTime })] }), _jsx("div", { className: "Load_List_rowText", children: renderRichText(save.nowStageState.showText, { replaceSpaceWithNbsp: true }) })] })] })) : null] }, slotIndex));

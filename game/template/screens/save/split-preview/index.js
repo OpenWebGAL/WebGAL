@@ -363,7 +363,7 @@ function getTotalPages(savesByIndex, currentPage) {
 export function SaveSplitPreviewScreen(props) {
     const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
     const { rootProps } = useScreenParts('save', SAVE_SPLIT_PARTS, SAVE_SPLIT_DEFAULT_CSS);
-    const safePage = Math.max(1, slPage);
+    const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
     const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
     const endIndex = startIndex + SLOTS_PER_PAGE - 1;
     const [previewSlotIndex, setPreviewSlotIndex] = useState(startIndex);
@@ -377,8 +377,8 @@ export function SaveSplitPreviewScreen(props) {
     const slots = useMemo(() => Array.from({ length: SLOTS_PER_PAGE }, (_, i) => startIndex + i), [startIndex]);
     useEffect(() => {
         const firstOccupied = slots.find((idx) => Boolean(savesByIndex[idx]));
-        setPreviewSlotIndex(firstOccupied ?? startIndex);
-    }, [safePage, startIndex]);
+        setPreviewSlotIndex(props.slSlot && slots.includes(props.slSlot) ? props.slSlot : firstOccupied ?? startIndex);
+    }, [visible, props.slSlot, slots, startIndex]);
     if (!visible)
         return null;
     const activeSlot = slots.includes(previewSlotIndex) ? previewSlotIndex : startIndex;
@@ -387,7 +387,7 @@ export function SaveSplitPreviewScreen(props) {
                                 const isActive = page === safePage;
                                 return (_jsx("button", { type: "button", className: `Save_Split_pageButton${isActive ? ' active' : ''}`, onMouseEnter: playSe.enter, onClick: () => {
                                         playSe.pageChange();
-                                        onSelectPage(page);
+                                        onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                                     }, children: _jsx("span", { className: "Save_Split_pageText", children: page }) }, page));
                             }) })] }), _jsxs("div", { className: "Save_Split_body", children: [_jsx("div", { className: "Save_Split_preview", children: previewSave ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Save_Split_previewTop", children: [_jsx("div", { className: "Save_Split_previewIndex", children: previewSave.index }), _jsx("div", { className: "Save_Split_previewTime", children: previewSave.saveTime })] }), _jsx("div", { className: "Save_Split_previewImgWrap", children: _jsx("img", { src: resolveScreenAssetUrl(previewSave.previewImage), alt: "preview" }) }), _jsxs("div", { className: "Save_Split_previewBody", children: [_jsx("div", { className: "Save_Split_previewSpeaker", children: previewSave.nowStageState.showName === ''
                                                     ? '\u00A0'
@@ -397,7 +397,7 @@ export function SaveSplitPreviewScreen(props) {
                                 return (_jsx("button", { type: "button", className: `Save_Split_card${isSelected ? ' active' : ''}`, onMouseEnter: () => {
                                         playSe.enter();
                                         setPreviewSlotIndex(slotIndex);
-                                    }, onFocus: () => setPreviewSlotIndex(slotIndex), onClick: () => onSlotAction(slotIndex), children: save ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Save_Split_cardTop", children: [_jsx("div", { className: "Save_Split_cardIndex", children: save.index }), _jsx("div", { className: "Save_Split_cardDate", children: save.saveTime })] }), _jsx("div", { className: "Save_Split_cardThumb", children: _jsx("img", { src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsx("div", { className: "Save_Split_cardFooter", children: _jsx("span", { className: "Save_Split_cardFooter_text", children: save.nowStageState.showName === ''
+                                    }, onFocus: () => setPreviewSlotIndex(slotIndex), onClick: () => onSlotAction(slotIndex, safePage), children: save ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Save_Split_cardTop", children: [_jsx("div", { className: "Save_Split_cardIndex", children: save.index }), _jsx("div", { className: "Save_Split_cardDate", children: save.saveTime })] }), _jsx("div", { className: "Save_Split_cardThumb", children: _jsx("img", { src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsx("div", { className: "Save_Split_cardFooter", children: _jsx("span", { className: "Save_Split_cardFooter_text", children: save.nowStageState.showName === ''
                                                         ? '\u00A0'
                                                         : renderRichText(save.nowStageState.showName, { replaceSpaceWithNbsp: true }) }) })] })) : null }, slotIndex));
                             }) })] })] }) }));

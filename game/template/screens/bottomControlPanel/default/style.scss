@@ -38,6 +38,11 @@
   white-space: nowrap;
 }
 
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button,
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button_text {
+  font-size: 25.6px;
+}
+
 .BottomControlPanel_button:hover {
   background-color: rgba(255, 255, 255, 0.3);
 }

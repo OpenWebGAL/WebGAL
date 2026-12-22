@@ -80,6 +80,11 @@ const BOTTOM_CONTROL_PANEL_DEFAULT_CSS = `
   white-space: nowrap;
 }
 
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button,
+.BottomControlPanel_main:lang(fr) .BottomControlPanel_button_text {
+  font-size: 25.6px;
+}
+
 .BottomControlPanel_button:hover {
   background-color: rgba(255, 255, 255, 0.3);
 }
@@ -181,11 +186,11 @@ export function BottomControlPanelScreen(props) {
     const { rootProps } = sdk.useScreenParts('bottomControlPanel', BOTTOM_CONTROL_PANEL_PARTS, BOTTOM_CONTROL_PANEL_DEFAULT_CSS);
     if (!props.visible)
         return null;
-    const iconSize = 42;
+    const iconSize = props.language === 'fr' ? 40 : 42;
     const strokeWidth = 2.5;
-    const renderBtn = (key, icon, label, onClick, active = false) => (_jsxs("button", { type: "button", className: `BottomControlPanel_button${active ? ' active' : ''}`, onClick: onClick, onMouseEnter: props.playSe.enter, children: [_jsx("span", { className: "BottomControlPanel_button_icon", children: icon }), label !== '' && _jsx("span", { className: "BottomControlPanel_button_text", children: label })] }, key));
+    const renderBtn = (key, icon, label, onClick, active = false) => (_jsxs("button", { type: "button", className: `BottomControlPanel_button${active ? ' active' : ''}`, onMouseDown: (event) => event.preventDefault(), onClick: onClick, onMouseEnter: props.playSe.enter, children: [_jsx("span", { className: "BottomControlPanel_button_icon", children: icon }), label !== '' && _jsx("span", { className: "BottomControlPanel_button_text", children: label })] }, key));
     const previewNode = props.quickSavePreview ? (_jsxs("div", { className: "BottomControlPanel_fastSlCard", children: [props.quickSavePreview.previewImage !== '' && (_jsx("img", { className: "BottomControlPanel_fastSlThumb", src: props.quickSavePreview.previewImage, alt: "quick-save-preview" })), _jsxs("div", { className: "BottomControlPanel_fastSlMeta", children: [_jsx("div", { className: "BottomControlPanel_fastSlSpeaker", children: sdk.renderRichText(props.quickSavePreview.nowStageState.showName, { replaceSpaceWithNbsp: false }) }), _jsx("div", { className: "BottomControlPanel_fastSlLine", children: sdk.renderRichText(props.quickSavePreview.nowStageState.showText, { replaceSpaceWithNbsp: false }) })] })] })) : (_jsx("div", { className: "BottomControlPanel_fastSlEmpty", children: props.t('gaming.noSaving') }));
-    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "BottomControlPanel_main", style: { visibility: props.controlsVisible ? 'visible' : 'hidden' }, children: [renderBtn('toggle-textbox', props.isTextBoxVisible ? (_jsx(PreviewCloseOne, { theme: "outline", size: iconSize, fill: "#f5f5f7", strokeWidth: strokeWidth })) : (_jsx(PreviewOpen, { theme: "outline", size: iconSize, fill: "#f5f5f7", strokeWidth: strokeWidth })), props.t(props.isTextBoxVisible ? 'gaming.buttons.hide' : 'gaming.buttons.show'), () => {
+    return (_jsx("div", { ...rootProps, children: _jsxs("div", { className: "BottomControlPanel_main", lang: props.language, style: { visibility: props.controlsVisible ? 'visible' : 'hidden' }, children: [renderBtn('toggle-textbox', props.isTextBoxVisible ? (_jsx(PreviewCloseOne, { theme: "outline", size: iconSize, fill: "#f5f5f7", strokeWidth: strokeWidth })) : (_jsx(PreviewOpen, { theme: "outline", size: iconSize, fill: "#f5f5f7", strokeWidth: strokeWidth })), props.t(props.isTextBoxVisible ? 'gaming.buttons.hide' : 'gaming.buttons.show'), () => {
                     props.playSe.click();
                     props.onToggleTextBox();
                 }), renderBtn('backlog', _jsx(AlignTextLeftOne, { theme: "outline", size: iconSize, fill: "#f5f5f7", strokeWidth: strokeWidth }), props.t('gaming.buttons.backlog'), () => {

@@ -345,7 +345,7 @@ function getTotalPages(savesByIndex, currentPage) {
 export function SaveGrid2x5Screen(props) {
     const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
     const { rootProps } = useScreenParts('save', SAVE_GRID_PARTS, SAVE_GRID_DEFAULT_CSS);
-    const safePage = Math.max(1, slPage);
+    const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
     const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
     const endIndex = startIndex + SLOTS_PER_PAGE - 1;
     useEffect(() => {
@@ -362,11 +362,11 @@ export function SaveGrid2x5Screen(props) {
                                 const isActive = page === safePage;
                                 return (_jsx("button", { type: "button", className: `Save_Load_top_button${isActive ? ' active' : ''}`, onMouseEnter: playSe.enter, onClick: () => {
                                         playSe.pageChange();
-                                        onSelectPage(page);
+                                        onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                                     }, children: _jsx("div", { className: "Save_Load_top_button_text", children: page }) }, page));
                             }) })] }), _jsx("div", { className: "Save_Load_content", children: slots.map((slotIndex, order) => {
                         const save = savesByIndex[slotIndex];
-                        return (_jsx("button", { type: "button", className: "Save_Load_content_element", style: { animationDelay: `${(order + 1) * 30}ms` }, onMouseEnter: playSe.enter, onClick: () => onSlotAction(slotIndex), children: save ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Save_Load_content_element_top", children: [_jsx("div", { className: "Save_Load_content_element_top_index", children: _jsx("span", { className: "Save_Load_content_element_top_index_text", children: save.index }) }), _jsx("div", { className: "Save_Load_content_element_top_date", children: _jsx("span", { className: "Save_Load_content_element_top_date_text", children: save.saveTime }) })] }), _jsx("div", { className: "Save_Load_content_miniPic", children: _jsx("img", { className: "Save_Load_content_miniPic_img", src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsxs("div", { className: "Save_Load_content_text", children: [_jsx("div", { className: "Save_Load_content_speaker", children: save.nowStageState.showName === ''
+                        return (_jsx("button", { type: "button", className: "Save_Load_content_element", style: { animationDelay: `${(order + 1) * 30}ms` }, onMouseEnter: playSe.enter, onClick: () => onSlotAction(slotIndex, safePage), children: save ? (_jsxs(_Fragment, { children: [_jsxs("div", { className: "Save_Load_content_element_top", children: [_jsx("div", { className: "Save_Load_content_element_top_index", children: _jsx("span", { className: "Save_Load_content_element_top_index_text", children: save.index }) }), _jsx("div", { className: "Save_Load_content_element_top_date", children: _jsx("span", { className: "Save_Load_content_element_top_date_text", children: save.saveTime }) })] }), _jsx("div", { className: "Save_Load_content_miniPic", children: _jsx("img", { className: "Save_Load_content_miniPic_img", src: resolveScreenAssetUrl(save.previewImage), alt: "preview" }) }), _jsxs("div", { className: "Save_Load_content_text", children: [_jsx("div", { className: "Save_Load_content_speaker", children: save.nowStageState.showName === ''
                                                     ? '\u00A0'
                                                     : renderRichText(save.nowStageState.showName, { replaceSpaceWithNbsp: true }) }), _jsx("div", { className: "Save_Load_content_text_padding", children: renderRichText(save.nowStageState.showText, { replaceSpaceWithNbsp: true }) })] })] })) : null }, slotIndex));
                     }) }, `save-grid-page-${safePage}`)] }) }));
