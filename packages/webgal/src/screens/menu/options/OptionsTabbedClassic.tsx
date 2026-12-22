@@ -826,8 +826,8 @@ export function OptionsTabbedClassicScreen(props: OptionsScreenProps) {
                         {(
                           [
                             [0, t('menu.options.pages.system.options.autoSpeed.options.slow')],
-                            [1, t('menu.options.pages.system.options.autoSpeed.options.medium')],
-                            [2, t('menu.options.pages.system.options.autoSpeed.options.fast')],
+                            [50, t('menu.options.pages.system.options.autoSpeed.options.medium')],
+                            [100, t('menu.options.pages.system.options.autoSpeed.options.fast')],
                           ] as const
                         ).map(([val, label]) => (
                           <button

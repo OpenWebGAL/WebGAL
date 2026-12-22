@@ -133,6 +133,8 @@ export function requestResetAllDialog(tSystemOptions: (key: string) => string, p
   });
 }
 
+const autoSpeeds = [playSpeed.slow, playSpeed.normal, playSpeed.fast];
+
 export function System() {
   const userDataState = useSelector((state: RootState) => state.userData);
   const dispatch = useDispatch();
@@ -179,21 +181,11 @@ export function System() {
           <NormalOption key="option0" title={t('autoSpeed.title')}>
             <NormalButton
               textList={t('autoSpeed.options.slow', 'autoSpeed.options.medium', 'autoSpeed.options.fast')}
-              functionList={[
-                () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.slow }));
-                  setStorage();
-                },
-                () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.normal }));
-                  setStorage();
-                },
-                () => {
-                  dispatch(setOptionData({ key: 'autoSpeed', value: playSpeed.fast }));
-                  setStorage();
-                },
-              ]}
-              currentChecked={userDataState.optionData.autoSpeed}
+              functionList={autoSpeeds.map((value) => () => {
+                dispatch(setOptionData({ key: 'autoSpeed', value }));
+                setStorage();
+              })}
+              currentChecked={autoSpeeds.indexOf(userDataState.optionData.autoSpeed)}
             />
           </NormalOption>
           <NormalOption key="option4" title={t('language.title')}>

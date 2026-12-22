@@ -7,9 +7,9 @@ import { ISceneEntry } from '@/Core/Modules/scene';
  * 播放速度的枚举类型
  */
 export enum playSpeed {
-  slow, // 慢
-  normal, // 中
-  fast, // 快
+  slow = 0,
+  normal = 50,
+  fast = 100,
 }
 
 export enum textSize {
