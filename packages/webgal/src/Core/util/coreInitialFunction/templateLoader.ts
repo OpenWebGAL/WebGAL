@@ -14,6 +14,7 @@ import { reloadTemplateScreens } from '@/screens/screenLoader';
 const TEMPLATE_PATH = './game/template/template.json';
 const TEMPLATE_FONT_STYLE_SELECTOR = 'style[data-webgal-template-fonts]';
 let styleUpdateListenerAttached = false;
+let templateRequest = 0;
 
 function ensureStyleUpdateListener(): void {
   if (styleUpdateListenerAttached) return;
@@ -25,8 +26,10 @@ function ensureStyleUpdateListener(): void {
 
 export async function loadTemplate(): Promise<WebgalTemplate | null> {
   ensureStyleUpdateListener();
+  const request = ++templateRequest;
   try {
     const { data } = await axios.get<WebgalTemplate>(`${TEMPLATE_PATH}?t=${Date.now()}`);
+    if (request !== templateRequest) return null;
     const compat = checkTemplateCompatibility(data, __INFO.version);
     if (!compat.compatible) {
       // eslint-disable-next-line no-console
@@ -44,6 +47,7 @@ export async function loadTemplate(): Promise<WebgalTemplate | null> {
       WebGAL.template = null;
       updateFontOptions([]);
       await reloadTemplateScreens(null);
+      if (request !== templateRequest) return null;
       WebGAL.events.afterStyleUpdate.emit();
       return null;
     }
@@ -54,15 +58,18 @@ export async function loadTemplate(): Promise<WebgalTemplate | null> {
     injectTemplateFonts(fonts);
     updateFontOptions(fonts);
     await reloadTemplateScreens(data);
+    if (request !== templateRequest) return null;
     WebGAL.events.afterStyleUpdate.emit();
     WebGAL.events.templateLoaded.emit(data);
     return data;
   } catch (error) {
+    if (request !== templateRequest) return null;
     logger.warn('加载模板文件失败', error);
     notifyTemplateIncompatible(null);
     WebGAL.template = null;
     updateFontOptions([]);
     await reloadTemplateScreens(null);
+    if (request !== templateRequest) return null;
     WebGAL.events.afterStyleUpdate.emit();
     return null;
   }
