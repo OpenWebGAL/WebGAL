@@ -285,7 +285,7 @@ export function SaveListVerticalScreen(props: SaveScreenProps) {
   const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
   const { rootProps } = useScreenParts('save', SAVE_LIST_PARTS, SAVE_LIST_DEFAULT_CSS);
 
-  const safePage = Math.max(1, slPage);
+  const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
   const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
   const endIndex = startIndex + SLOTS_PER_PAGE - 1;
 
@@ -316,7 +316,7 @@ export function SaveListVerticalScreen(props: SaveScreenProps) {
                   onMouseEnter={playSe.enter}
                   onClick={() => {
                     playSe.pageChange();
-                    onSelectPage(page);
+                    onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                   }}
                 >
                   <span className="Save_List_pageText">{page}</span>
@@ -336,7 +336,7 @@ export function SaveListVerticalScreen(props: SaveScreenProps) {
                 className={`Save_List_row${save ? '' : ' Save_List_row_empty'}`}
                 style={{ animationDelay: `${order * 35}ms` }}
                 onMouseEnter={playSe.enter}
-                onClick={() => onSlotAction(slotIndex)}
+                onClick={() => onSlotAction(slotIndex, safePage)}
               >
                 <div className="Save_List_rowIndex">
                   <span className="Save_List_rowIndex_text">{slotIndex}</span>

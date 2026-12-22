@@ -111,19 +111,21 @@ export interface ChooseScreenProps extends ScreenCommonProps {
 export interface SaveScreenProps extends ScreenCommonProps {
   visible: boolean;
   slPage: number;
+  slSlot?: number;
   savesByIndex: Record<number, SaveSlotData | null | undefined>;
-  onSelectPage: (page: number) => void;
+  onSelectPage: (page: number, slot?: number) => void;
   onLoadRange: (startIndex: number, endIndex: number) => void;
-  onSlotAction: (index: number) => void;
+  onSlotAction: (index: number, page?: number) => void;
 }
 
 export interface LoadScreenProps extends ScreenCommonProps {
   visible: boolean;
   slPage: number;
+  slSlot?: number;
   savesByIndex: Record<number, SaveSlotData | null | undefined>;
-  onSelectPage: (page: number) => void;
+  onSelectPage: (page: number, slot?: number) => void;
   onLoadRange: (startIndex: number, endIndex: number) => void;
-  onSlotAction: (index: number) => void;
+  onSlotAction: (index: number, page?: number) => void;
 }
 
 export interface FontOption {
@@ -148,6 +150,7 @@ export interface OptionData {
   seVolume: number;
   uiSeVolume: number;
   slPage: number;
+  slSlot?: number;
   textboxFont: number;
   textboxOpacity: number;
   language: number;

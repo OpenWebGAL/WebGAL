@@ -1,8 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { saveGame } from '@/Core/controller/storage/saveGame';
 import { getSavesFromStorage } from '@/Core/controller/storage/savesController';
-import { setStorage } from '@/Core/controller/storage/storageController';
 import useSoundEffect from '@/hooks/useSoundEffect';
 import useTrans from '@/hooks/useTrans';
 import { MENU_BUILTIN_SCREENS } from '@/screens/menu';
@@ -12,7 +11,7 @@ import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
 import { useUiCommonProps } from '@/screens/stage/shared';
 import { getMockSaveSlots, useUiMockDataEnabled } from '@/sdk/mockData';
 import { RootState } from '@/store/store';
-import { setSlPage } from '@/store/userDataReducer';
+import { useSavePage } from '../useSavePage';
 import { showGlogalDialog } from '@/UI/GlobalDialog/GlobalDialog';
 import { getMaxSaveSlotIndexFromStorage } from '@/UI/Menu/SaveAndLoad/saveStorageHelpers';
 
@@ -24,16 +23,14 @@ export interface SaveConnectorProps {
 
 export const Save: FC<SaveConnectorProps> = ({ visible = true }) => {
   const { playSePageChange, playSeDialogOpen } = useSoundEffect();
-  const userDataState = useSelector((state: RootState) => state.userData);
   const savesDataState = useSelector((state: RootState) => state.saveData);
-  const dispatch = useDispatch();
   const t = useTrans('menu.');
   const tCommon = useTrans('common.');
   const mockDataEnabled = useUiMockDataEnabled();
   const uiCommon = useUiCommonProps();
   const [loadedRange, setLoadedRange] = useState({ start: 1, end: 12 });
 
-  const slPage = userDataState.optionData.slPage;
+  const { slPage, slSlot, onSelectPage } = useSavePage(mockDataEnabled);
 
   useEffect(() => {
     if (!visible || mockDataEnabled) return;
@@ -57,26 +54,27 @@ export const Save: FC<SaveConnectorProps> = ({ visible = true }) => {
   );
 
   const handleSlotAction = useCallback(
-    (index: number) => {
+    (index: number, page = slPage) => {
       if (mockDataEnabled) return;
+      const save = () => {
+        saveGame(index);
+        onSelectPage(page, index);
+      };
       if (savesDataState.saveData[index]) {
         playSeDialogOpen();
         showGlogalDialog({
           title: t('saving.isOverwrite'),
           leftText: tCommon('yes'),
           rightText: tCommon('no'),
-          leftFunc: () => {
-            saveGame(index);
-            setStorage();
-          },
+          leftFunc: save,
           rightFunc: () => {},
         });
       } else {
         playSePageChange();
-        saveGame(index);
+        save();
       }
     },
-    [mockDataEnabled, playSeDialogOpen, playSePageChange, savesDataState.saveData, t, tCommon],
+    [mockDataEnabled, slPage, onSelectPage, playSeDialogOpen, playSePageChange, savesDataState.saveData, t, tCommon],
   );
 
   const savesByIndex = useMemo(() => {
@@ -99,11 +97,9 @@ export const Save: FC<SaveConnectorProps> = ({ visible = true }) => {
       screenProps={{
         visible,
         slPage,
+        slSlot,
         savesByIndex,
-        onSelectPage: (page) => {
-          dispatch(setSlPage(page));
-          setStorage();
-        },
+        onSelectPage,
         onLoadRange: handleLoadRange,
         onSlotAction: handleSlotAction,
         ...uiCommon,

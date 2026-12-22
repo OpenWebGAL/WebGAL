@@ -32,6 +32,7 @@ export interface IOptionData {
   seVolume: number; // 音效音量
   uiSeVolume: number; // 用户界面音效音量
   slPage: number; // 存读档界面所在页面
+  slSlot?: number; // 存读档布局每页格数不同时，用槽位定位
   textboxFont: number;
   textboxOpacity: number;
   language: language;

@@ -365,7 +365,7 @@ export function SaveSplitPreviewScreen(props: SaveScreenProps) {
   const { visible, slPage, savesByIndex, t, playSe, onSelectPage, onLoadRange, onSlotAction } = props;
   const { rootProps } = useScreenParts('save', SAVE_SPLIT_PARTS, SAVE_SPLIT_DEFAULT_CSS);
 
-  const safePage = Math.max(1, slPage);
+  const safePage = Math.max(1, props.slSlot ? Math.ceil(props.slSlot / SLOTS_PER_PAGE) : slPage);
   const startIndex = (safePage - 1) * SLOTS_PER_PAGE + 1;
   const endIndex = startIndex + SLOTS_PER_PAGE - 1;
   const [previewSlotIndex, setPreviewSlotIndex] = useState<number>(startIndex);
@@ -381,8 +381,8 @@ export function SaveSplitPreviewScreen(props: SaveScreenProps) {
 
   useEffect(() => {
     const firstOccupied = slots.find((idx) => Boolean(savesByIndex[idx]));
-    setPreviewSlotIndex(firstOccupied ?? startIndex);
-  }, [safePage, startIndex]);
+    setPreviewSlotIndex(props.slSlot && slots.includes(props.slSlot) ? props.slSlot : firstOccupied ?? startIndex);
+  }, [visible, props.slSlot, slots, startIndex]);
 
   if (!visible) return null;
 
@@ -405,7 +405,7 @@ export function SaveSplitPreviewScreen(props: SaveScreenProps) {
                   onMouseEnter={playSe.enter}
                   onClick={() => {
                     playSe.pageChange();
-                    onSelectPage(page);
+                    onSelectPage(page, (page - 1) * SLOTS_PER_PAGE + 1);
                   }}
                 >
                   <span className="Save_Split_pageText">{page}</span>
@@ -459,7 +459,7 @@ export function SaveSplitPreviewScreen(props: SaveScreenProps) {
                     setPreviewSlotIndex(slotIndex);
                   }}
                   onFocus={() => setPreviewSlotIndex(slotIndex)}
-                  onClick={() => onSlotAction(slotIndex)}
+                  onClick={() => onSlotAction(slotIndex, safePage)}
                 >
                   {save ? (
                     <>

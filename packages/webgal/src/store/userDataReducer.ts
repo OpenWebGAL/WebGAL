@@ -134,11 +134,13 @@ const userDataSlice = createSlice({
      * @param state
      * @param action
      */
-    setSlPage: (state, action: PayloadAction<number>) => {
-      state.optionData.slPage = action.payload;
+    setSlPage: (state, action: PayloadAction<{ page: number; slot?: number }>) => {
+      state.optionData.slPage = action.payload.page;
+      state.optionData.slSlot = action.payload.slot;
     },
     resetOptionSet(state) {
       Object.assign(state.optionData, initialOptionSet);
+      delete state.optionData.slSlot;
     },
     resetAllData(state) {
       const { gameConfigInit } = state;
