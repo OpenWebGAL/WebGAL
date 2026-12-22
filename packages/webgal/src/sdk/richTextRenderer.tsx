@@ -174,6 +174,12 @@ export function joinRichTextSegmentLines(
   };
 }
 
+/** 连续对话只为最后一段新增的可见文字计时。 */
+export function countNewDialogTokens(segments: string[], lineLimit: number) {
+  const { lines, prefixNodeCount } = joinRichTextSegmentLines(segments, { lineLimit });
+  return lines.flat().length - prefixNodeCount;
+}
+
 /**
  * Render WebGAL rich text (inline CSS & ruby) with single-layer DOM nodes suitable for `paint-order: stroke fill`.
  */
