@@ -10,6 +10,7 @@ import { setMenuPanelTag, setVisibility } from '@/store/GUIReducer';
 import { componentsVisibility, MenuPanelTag } from '@/store/guiInterface';
 import { RootState } from '@/store/store';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { useStageState } from '@/hooks/useStageState';
 import { WebGAL } from '@/Core/WebGAL';
@@ -19,6 +20,7 @@ import { getMockQuickSavePreview, useActiveUiScreen, useUiMockDataEnabled } from
 
 export const BottomControlPanel = () => {
   const t = useTrans('gaming.');
+  const { i18n } = useTranslation();
   const { isSupported: isFullscreenSupport, isFullScreen, toggle: toggleFullscreen } = useFullScreen();
   const GUIStore = useSelector((state: RootState) => state.GUI);
   const enableFlowchart = useSelector((state: RootState) => state.userData.globalGameVar.Enable_flowchart === true);
@@ -57,6 +59,7 @@ export const BottomControlPanel = () => {
       screen="bottomControlPanel"
       screenProps={{
         visible,
+        language: i18n.language,
         controlsVisible: isPreviewActive ? true : GUIStore.controlsVisibility,
         isTextBoxVisible: GUIStore.showTextBox,
         isControlsLocked: GUIStore.showControls,

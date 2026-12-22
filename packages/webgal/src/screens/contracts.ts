@@ -225,6 +225,7 @@ export interface ExtraScreenProps extends ScreenCommonProps {
 
 export interface BottomControlPanelScreenProps extends ScreenCommonProps {
   visible: boolean;
+  language?: string;
   controlsVisible: boolean;
   isTextBoxVisible: boolean;
   isControlsLocked: boolean;

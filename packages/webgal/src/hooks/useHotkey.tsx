@@ -258,6 +258,7 @@ function useGameActive<T = any>(GUIStore: T & any): () => boolean {
       !isUiMockDataEnabled() &&
       !GUIStore.current.showTitle &&
       !GUIStore.current.showMenuPanel &&
+      !GUIStore.current.showGlobalDialog &&
       !GUIStore.current.showBacklog &&
       !GUIStore.current.showFlowchart &&
       !GUIStore.current.showPanicOverlay
@@ -347,6 +348,12 @@ export function useSpaceAndEnter() {
     return e.keyCode === 32 || e.keyCode === 13;
   }, []);
   const handleKeydown = useCallback((e: KeyboardEvent) => {
+    if (e.defaultPrevented || e.isComposing) return;
+    if (
+      e.target instanceof Element &&
+      e.target.closest('button, input, textarea, select, a[href], [contenteditable], [role="button"]')
+    )
+      return;
     if (isSpaceOrEnter(e) && isGameActive() && !lockRef.current) {
       if (!GUIStore.current.showTextBox) {
         setComponentVisibility('showTextBox', true);
@@ -358,7 +365,7 @@ export function useSpaceAndEnter() {
     }
   }, []);
   const handleKeyup = useCallback((e: KeyboardEvent) => {
-    if (isSpaceOrEnter(e) && isGameActive()) {
+    if (isSpaceOrEnter(e)) {
       lockRef.current = false;
     }
   }, []);
