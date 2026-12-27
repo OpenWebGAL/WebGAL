@@ -96,6 +96,29 @@ export function registerBuiltInScreens(variants: readonly BuiltInScreenVariant[]
   emitRegistryChange();
 }
 
+export function registerScreenVariantInRegistry(
+  screen: UiScreenId,
+  variantId: string,
+  mod: import('@/screens/contracts').CustomScreenModule,
+): void {
+  const component = mod.default ?? mod.Screen;
+  if (!component) return;
+  let screenMap = builtInVariants.get(screen);
+  if (!screenMap) {
+    screenMap = new Map();
+    builtInVariants.set(screen, screenMap);
+  }
+  screenMap.set(variantId, {
+    screen,
+    variantId,
+    name: mod.name ?? variantId,
+    component,
+    parts: mod.parts ?? [],
+    defaultCssText: mod.defaultCssText ?? '',
+  });
+  emitRegistryChange();
+}
+
 export function hasBuiltInScreenVariant(screen: UiScreenId, variantId: string): boolean {
   return builtInVariants.get(screen)?.has(variantId) ?? false;
 }
