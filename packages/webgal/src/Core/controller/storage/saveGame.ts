@@ -15,6 +15,9 @@ import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
  * @param index 游戏的档位
  */
 export const saveGame = (index: number) => {
+  if (webgalStore.getState().GUI.isBooting) {
+    return;
+  }
   if (WebGAL.sceneManager.lockSceneWrite) {
     // 场景写入期间状态是撕裂的：场景栈已变更，但当前场景与语句ID尚未切换
     logger.warn('场景切换中，忽略本次存档');

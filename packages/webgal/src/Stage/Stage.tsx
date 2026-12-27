@@ -17,6 +17,7 @@ import { IGuiState } from '@/store/guiInterface';
 import { IStageState } from '@/Core/Modules/stage/stageInterface';
 import { useStageState } from '@/hooks/useStageState';
 import { useActiveUiScreen } from '@/sdk/mockData';
+import { PluginOverlayHost } from '@/UI/PluginOverlay/PluginOverlayHost';
 // import OldStage from '@/Components/Stage/OldStage/OldStage';
 
 let timeoutEventHandle: ReturnType<typeof setTimeout> | null = null;
@@ -90,12 +91,21 @@ export const Stage: FC = () => {
       <FullScreenPerform />
       {/* 已弃用旧的立绘与背景舞台 */}
       {/* <OldStage /> */}
-      <div id="pixiContianer" className={styles.pixiContainer} style={{ zIndex: isIOS ? '-5' : undefined }} />
+      <div
+        id="pixiContianer"
+        ref={(el) => {
+          if (el) WebGAL.gameplay.pixiStage?.mountCanvas(el);
+        }}
+        className={styles.pixiContainer}
+        style={{ zIndex: isIOS ? '-5' : undefined }}
+      />
+      <PluginOverlayHost slot="stage-below-textbox" />
       <div id="chooseContainer" className={styles.chooseContainer} />
       {((GUIState.showTextBox && stageState.enableFilm === '' && !stageState.isDisableTextbox) || isTextboxPreview) && (
         <TextBox />
       )}
       {!isTextboxPreview && GUIState.showTextBox && stageState.enableFilm !== '' && <TextBoxFilm />}
+      <PluginOverlayHost slot="stage-above-textbox" />
       <AudioContainer />
       <div
         onClick={() => {
@@ -112,7 +122,9 @@ export const Stage: FC = () => {
         }}
         id="FullScreenClick"
         style={{ width: '100%', height: '100%', position: 'absolute', zIndex: '12', top: '0' }}
-        onMouseMove={(e) => !GUIState.showControls && updateControlsVisibility(e, stageState, GUIState, dispatch)}
+        onMouseMove={(e) =>
+          !GUIState.isBooting && !GUIState.showControls && updateControlsVisibility(e, stageState, GUIState, dispatch)
+        }
       />
       <IntroContainer />
     </div>

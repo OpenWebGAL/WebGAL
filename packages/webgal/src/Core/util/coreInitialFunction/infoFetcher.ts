@@ -1,99 +1,103 @@
-import { webgalStore } from '@/store/store';
-import { setGlobalVar, setUserData } from '@/store/userDataReducer';
-import { setEnableAppreciationMode } from '@/store/GUIReducer';
-import { Live2D, WebGAL } from '@/Core/WebGAL';
-import { WebgalParser } from '@/Core/parser/sceneParser';
-import { getStorageAsync, setStorage } from '@/Core/controller/storage/storageController';
+import axios from 'axios';
 import { initKey } from '@/Core/controller/storage/fastSaveLoad';
 import { getFastSaveFromStorage, getSavesFromStorage } from '@/Core/controller/storage/savesController';
-import { logger } from '@/Core/util/logger';
-import axios from 'axios';
+import { getStorageAsync, setStorage } from '@/Core/controller/storage/storageController';
+import { configAndOptionsRegistry } from '@/Core/kernel/configAndOptionsRegistry';
 import { IGameVar } from '@/Core/Modules/stage/stageInterface';
+import { WebgalParser } from '@/Core/parser/sceneParser';
+import { assetSetter, fileType } from '@/Core/util/gameAssetsAccess/assetSetter';
+import { logger } from '@/Core/util/logger';
+import { Live2D, WebGAL } from '@/Core/WebGAL';
+import { setEnableAppreciationMode, setGuiAsset, setLogoImage } from '@/store/GUIReducer';
+import { webgalStore } from '@/store/store';
+import { setGlobalVar, setUserData } from '@/store/userDataReducer';
 import { applyLandingImage } from './applyLandingImage';
 
-/**
- * 获取游戏信息
- * @param url 游戏信息路径
- */
-export const infoFetcher = (url: string): Promise<IGameVar> => {
+export interface LoadedConfigResult {
+  gameVar: IGameVar;
+  declaredPluginIds: string[];
+  bootSceneName: string;
+}
+
+export async function loadConfigAndStorage(url: string): Promise<LoadedConfigResult> {
+  const response = await axios.get<string>(url);
+  const parsedConfig = WebgalParser.parseConfig(String(response.data ?? ''));
+  logger.info('获取到游戏信息', parsedConfig);
+
+  const landingItem = parsedConfig.find((item) => item.command === 'Landing_img');
+  applyLandingImage(landingItem?.args?.[0]);
+
+  const keyItem = parsedConfig.find((item) => item.command === 'Game_key');
+  WebGAL.gameKey = (keyItem?.args?.[0] as string) ?? '';
+  initKey();
+
+  const hasStoredCache = await getStorageAsync();
+  configAndOptionsRegistry.setHasStoredUserCache(hasStoredCache);
+  getFastSaveFromStorage();
+  getSavesFromStorage(0, 0);
+
   const dispatch = webgalStore.dispatch;
-  return axios
-    .get(url)
-    .then(async (r) => {
-      let gameConfigRaw: string = r.data;
-      let gameConfig = WebgalParser.parseConfig(gameConfigRaw);
-      logger.info('获取到游戏信息', gameConfig);
-      const landingItem = gameConfig.find((e) => e.command === 'Landing_img');
-      applyLandingImage(landingItem?.args?.[0]);
-      // 先把 key 找到并设置了
-      const keyItem = gameConfig.find((e) => e.command === 'Game_key');
-      WebGAL.gameKey = (keyItem?.args?.[0] as string) ?? '';
-      initKey();
-      await getStorageAsync();
-      getFastSaveFromStorage();
-      getSavesFromStorage(0, 0);
-      // 存储 config.txt 中的配置，用于清除所有数据时还原配置
-      const gameConfigInit: IGameVar = {};
-      // 按照游戏的配置开始设置对应的状态
-      gameConfig.forEach((e) => {
-        const { command, args } = e;
-        if (args.length > 0) {
-          if (args.length > 1) {
-            gameConfigInit[command] = args.join('|');
-            dispatch(
-              setGlobalVar({
-                key: command,
-                value: args.join('|'),
-              }),
-            );
-          } else {
-            let res: any = args[0].trim();
-            if (/^(true|false)$/g.test(args[0])) {
-              res = res === 'true';
-            } else if (/^[0-9]+\.?[0-9]+$/g.test(args[0])) {
-              res = Number(res);
-            }
+  const gameVar = configAndOptionsRegistry.parseGameConfig(parsedConfig);
 
-            gameConfigInit[command] = res;
-            dispatch(
-              setGlobalVar({
-                key: command,
-                value: res,
-              }),
-            );
+  for (const [key, value] of Object.entries(gameVar)) {
+    dispatch(setGlobalVar({ key, value: Array.isArray(value) ? value.join('|') : value }));
+  }
 
-            if (command === 'Enable_Appreciation') {
-              dispatch(setEnableAppreciationMode(res));
-            }
-            if (command === 'Legacy_Expression_Blend_Mode') {
-              Live2D.legacyExpressionBlendMode = res === true;
-            }
-            if (command === 'Steam_AppID') {
-              const appId = String(res);
-              WebGAL.steam.initialize(appId);
-            }
-            if (command === 'Cubism_Memory_Reserved_Size_MB') {
-              if (typeof res === 'number') {
-                Live2D.CubismMemoryReservedSize = res;
-              }
-            }
-          }
-        }
-      });
+  if (typeof gameVar.Title_img === 'string' && gameVar.Title_img !== '') {
+    dispatch(setGuiAsset({ asset: 'titleBg', value: assetSetter(gameVar.Title_img, fileType.background) }));
+  }
+  if (typeof gameVar.Title_bgm === 'string' && gameVar.Title_bgm !== '') {
+    dispatch(setGuiAsset({ asset: 'titleBgm', value: assetSetter(gameVar.Title_bgm, fileType.bgm) }));
+  }
+  if (typeof gameVar.Game_Logo === 'string' && gameVar.Game_Logo !== '') {
+    const logoUrlList = gameVar.Game_Logo.split('|')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .map((item) => assetSetter(item, fileType.background));
+    dispatch(setLogoImage(logoUrlList));
+  }
+  if (gameVar.Enable_Appreciation !== undefined) {
+    dispatch(setEnableAppreciationMode(Boolean(gameVar.Enable_Appreciation)));
+  }
+  if (gameVar.Legacy_Expression_Blend_Mode !== undefined) {
+    Live2D.legacyExpressionBlendMode = gameVar.Legacy_Expression_Blend_Mode === true;
+  }
+  if (typeof gameVar.Steam_AppID === 'string' && gameVar.Steam_AppID !== '') {
+    WebGAL.steam.initialize(gameVar.Steam_AppID);
+  }
+  if (typeof gameVar.Cubism_Memory_Reserved_Size_MB === 'number' && gameVar.Cubism_Memory_Reserved_Size_MB >= 1) {
+    Live2D.CubismMemoryReservedSize = gameVar.Cubism_Memory_Reserved_Size_MB;
+  }
+  if (typeof gameVar.Game_name === 'string') {
+    WebGAL.gameName = gameVar.Game_name;
+    if (typeof document !== 'undefined') {
+      document.title = gameVar.Game_name;
+    }
+  }
 
-      WebGAL.gameConfig = gameConfigInit;
-      dispatch(setUserData({ key: 'gameConfigInit', value: gameConfigInit }));
-      WebGAL.events.gameInfoLoaded.emit(gameConfigInit);
-      await WebGAL.flowchartManager.init(WebGAL.gameKey, gameConfigInit.Enable_flowchart === true);
-      // @ts-expect-error renderPromiseResolve is a global variable
-      window.renderPromiseResolve();
-      setStorage();
+  WebGAL.gameConfig = gameVar;
+  dispatch(setUserData({ key: 'gameConfigInit', value: gameVar }));
+  WebGAL.events.gameInfoLoaded.emit(gameVar);
+  await WebGAL.flowchartManager.init(WebGAL.gameKey, gameVar.Enable_flowchart === true);
+  setStorage();
 
-      return gameConfigInit;
-    })
-    .catch((error) => {
-      logger.warn('获取游戏配置失败，使用默认落地页提示', error);
-      applyLandingImage('');
-      throw error;
-    });
+  const pluginsItem = parsedConfig.find((item) => item.command === 'Plugins');
+  const declaredPluginIds = (pluginsItem?.args ?? []).map((id) => id.trim()).filter(Boolean);
+
+  const rawBootScene = typeof gameVar.Boot_scene === 'string' ? gameVar.Boot_scene.trim() : '';
+  const bootSceneName = rawBootScene && rawBootScene !== 'none' ? rawBootScene : 'boot.txt';
+
+  return { gameVar, declaredPluginIds, bootSceneName };
+}
+
+export const infoFetcher = async (url: string): Promise<IGameVar> => {
+  try {
+    const { gameVar } = await loadConfigAndStorage(url);
+    (window as unknown as { renderPromiseResolve?: () => void }).renderPromiseResolve?.();
+    return gameVar;
+  } catch (error) {
+    logger.warn('获取游戏配置失败，使用默认落地页提示', error);
+    applyLandingImage('');
+    throw error;
+  }
 };

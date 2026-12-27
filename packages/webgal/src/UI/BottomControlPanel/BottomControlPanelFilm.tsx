@@ -13,6 +13,7 @@ import { useStageState } from '@/hooks/useStageState';
 export const BottomControlPanelFilm = () => {
   const showPanel = useValue(false);
   const stageState = useStageState();
+  const isBooting = useSelector((state: RootState) => state.GUI.isBooting);
   const enableFlowchart = useSelector((state: RootState) => state.userData.globalGameVar.Enable_flowchart === true);
   const dispatch = useDispatch();
   const setComponentVisibility = (component: keyof componentsVisibility, visibility: boolean) => {
@@ -21,6 +22,7 @@ export const BottomControlPanelFilm = () => {
   const setMenuPanel = (menuPanel: MenuPanelTag) => {
     dispatch(setMenuPanelTag(menuPanel));
   };
+  if (isBooting) return null;
   return (
     <>
       {stageState.enableFilm !== '' && (

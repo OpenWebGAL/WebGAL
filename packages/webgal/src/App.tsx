@@ -1,18 +1,15 @@
-import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { initializeScript } from '@/Core/initializeScript';
+import { continueSentence } from '@/Core/controller/gamePlay/nextSentence';
 import { playBgm } from '@/Core/controller/stage/playBgm';
 import useConfigData from '@/hooks/useConfigData';
 import { useFontFamily } from '@/hooks/useFontFamily';
 import { keyboard } from '@/hooks/useHotkey';
 import useSoundEffect from '@/hooks/useSoundEffect';
 import { ScreenSlotRenderer } from '@/screens/ScreenSlotRenderer';
-import { registerBuiltInScreens } from '@/screens/screenRegistry';
-import { STAGE_BUILTIN_SCREENS } from '@/screens/stage';
 import { useUiCommonProps } from '@/screens/stage/shared';
 import { getMockChooseOptions, useActiveUiScreen, useUiMockDataEnabled } from '@/sdk/mockData';
 import { setVisibility } from '@/store/GUIReducer';
-import { RootState } from '@/store/store';
+import { RootState, webgalStore } from '@/store/store';
 import { fullScreenOption } from '@/store/userDataInterface';
 import Translation from '@/UI/Translation/Translation';
 import { Stage } from '@/Stage/Stage';
@@ -26,8 +23,7 @@ import Menu from '@/UI/Menu/Menu';
 import GlobalDialog from '@/UI/GlobalDialog/GlobalDialog';
 import PanicOverlay from '@/UI/PanicOverlay/PanicOverlay';
 import DevPanel from '@/UI/DevPanel/DevPanel';
-
-registerBuiltInScreens(STAGE_BUILTIN_SCREENS);
+import { PluginOverlayHost } from '@/UI/PluginOverlay/PluginOverlayHost';
 
 function TitleEnterGameTarget() {
   const dispatch = useDispatch();
@@ -39,11 +35,15 @@ function TitleEnterGameTarget() {
     <div
       className="title__enter-game-target"
       onClick={() => {
-        playBgm(titleBgm);
         dispatch(setVisibility({ component: 'isEnterGame', visibility: true }));
         if (fullScreen === fullScreenOption.on) {
           document.documentElement.requestFullscreen();
           if (keyboard) keyboard.lock(['Escape', 'F11']);
+        }
+        if (webgalStore.getState().GUI.isBooting) {
+          continueSentence();
+        } else {
+          playBgm(titleBgm);
         }
       }}
       onMouseEnter={playSeEnter}
@@ -85,10 +85,6 @@ function ChooseMockPreview() {
 export default function App() {
   useConfigData();
 
-  useEffect(() => {
-    initializeScript();
-  }, []);
-
   return (
     <div className="App">
       <Translation />
@@ -104,6 +100,7 @@ export default function App() {
       <Menu />
       <GlobalDialog />
       <PanicOverlay />
+      <PluginOverlayHost slot="app-top" />
       <DevPanel />
     </div>
   );

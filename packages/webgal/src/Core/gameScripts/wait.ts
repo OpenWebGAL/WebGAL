@@ -9,7 +9,8 @@ import { getBooleanArgByKey } from '@/Core/util/getSentenceArg';
 export const wait = (sentence: ISentence): IPerform => {
   const duration = Number(sentence.content);
   const performName = `wait${Math.random().toString()}`;
-  const nobreak = getBooleanArgByKey(sentence, 'nobreak') ?? false;
+  const nobreak =
+    (getBooleanArgByKey(sentence, 'nobreak') ?? false) || (getBooleanArgByKey(sentence, 'skipOff') ?? false);
 
   return {
     performName,

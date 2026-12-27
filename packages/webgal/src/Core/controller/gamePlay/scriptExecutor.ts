@@ -4,7 +4,6 @@ import { logger } from '../../util/logger';
 import { returnFromScene } from '../scene/returnFromScene';
 import { webgalStore } from '@/store/store';
 import { getValueFromStateElseKey } from '@/Core/gameScripts/setVar';
-import { strIf } from '@/Core/controller/gamePlay/strIf';
 import cloneDeep from 'lodash/cloneDeep';
 import { WebGAL } from '@/Core/WebGAL';
 import { getBooleanArgByKey, getStringArgByKey } from '@/Core/util/getSentenceArg';
@@ -12,6 +11,9 @@ import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
 import { jumpToLabel } from '@/Core/gameScripts/label/jumpToLabel';
 import { prefetchCurrentSceneByProgress } from '@/Core/util/prefetcher/progressPrefetcher';
 import { WEBGAL_NONE } from '@/Core/constants';
+import { performEnterTitle } from '@/Core/gameScripts/enterTitle';
+import { evaluateConditionExpression } from '@/Core/kernel/expressionEvaluator';
+import { kernelCommandRegistry } from '@/Core/kernel/commandRegistry';
 
 const MAX_FORWARD_SCRIPT_EXECUTION = 1000;
 
@@ -25,24 +27,7 @@ export interface ScriptExecutionOptions {
 }
 
 export const whenChecker = (whenValue: string | undefined): boolean => {
-  if (whenValue === undefined) {
-    return true;
-  }
-  // 先把变量解析出来
-  // 多字符运算符必须排在单字符之前，否则 >= 会被拆成 > 和 =xxx，导致右侧变量无法被识别
-  const valExpArr = whenValue.split(/(>=|<=|==|!=|&&|\|\||[+\-*\/()><!])/g);
-  const valExp = valExpArr
-    .map((_e) => {
-      const e = _e.trim();
-      if (e.match(/[a-zA-Z]/)) {
-        if (e.match(/^(true|false)$/)) {
-          return e;
-        }
-        return getValueFromStateElseKey(e, true, true);
-      } else return e;
-    })
-    .reduce((pre, curr) => pre + curr, '');
-  return !!strIf(valExp);
+  return evaluateConditionExpression(whenValue);
 };
 
 /**
@@ -61,6 +46,10 @@ export const scriptExecutor = (depth = 0, options: ScriptExecutionOptions = {}) 
     WebGAL.sceneManager.sceneData.currentSentenceId >
     WebGAL.sceneManager.sceneData.currentScene.sentenceList.length - 1
   ) {
+    if (webgalStore.getState().GUI.isBooting && WebGAL.sceneManager.sceneData.sceneStack.length === 0) {
+      performEnterTitle();
+      return;
+    }
     // 没有 return 语句而自然结束，返回空值
     returnFromScene();
     return;
@@ -134,8 +123,7 @@ export const scriptExecutor = (depth = 0, options: ScriptExecutionOptions = {}) 
   // 是否要进行下一句
   let isNext = getBooleanArgByKey(currentScript, 'next') ?? false;
 
-  let isSaveBacklog = currentScript.command === commandType.say; // 是否在本句保存backlog（一般遇到对话保存）
-  // 检查当前对话是否有 notend 参数
+  let isSaveBacklog = kernelCommandRegistry.shouldSaveBacklog(currentScript);
   const hasNotEnd = getBooleanArgByKey(currentScript, 'notend') ?? false;
   isSaveBacklog = isSaveBacklog && !hasNotEnd;
 

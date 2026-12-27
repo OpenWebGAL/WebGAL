@@ -12,8 +12,7 @@ const useConfigData = () => {
   const _map = ['Title_img', 'Landing_img', 'Game_Logo', 'Title_bgm', 'Game_name', 'Game_key'];
   const configData = useSelector((state: RootState) => state.userData.globalGameVar);
   return useEffect(() => {
-    // configData发生变化
-    for (let i in configData) {
+    for (const i in configData) {
       if (!_map.includes(i)) {
         continue;
       }
@@ -32,7 +31,7 @@ const useConfigData = () => {
 
         case 'Game_Logo': {
           const logos = val.split('|');
-          const logoUrlList = logos.map((val) => assetSetter(val, fileType.background));
+          const logoUrlList = logos.map((item) => assetSetter(item, fileType.background));
           webgalStore.dispatch(setLogoImage(logoUrlList));
           break;
         }
@@ -50,10 +49,12 @@ const useConfigData = () => {
         }
 
         case 'Game_key': {
-          WebGAL.gameKey = val;
-          getStorage();
-          getFastSaveFromStorage();
-          getSavesFromStorage(0, 0);
+          if (WebGAL.gameKey !== val) {
+            WebGAL.gameKey = val;
+            getStorage();
+            getFastSaveFromStorage();
+            getSavesFromStorage(0, 0);
+          }
           break;
         }
       }
@@ -68,4 +69,5 @@ const useConfigData = () => {
     configData.Title_img,
   ]);
 };
+
 export default useConfigData;

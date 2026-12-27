@@ -51,6 +51,9 @@ export const BottomControlPanel = () => {
   }, []);
 
   const isPreviewActive = activeUiScreen === 'bottomControlPanel';
+  if (GUIStore.isBooting && !isPreviewActive) {
+    return null;
+  }
   const visible = (GUIStore.showTextBox && stageState.enableFilm === '') || isPreviewActive;
   const quickSavePreview = mockDataEnabled ? getMockQuickSavePreview() : saveData[0] ?? null;
 

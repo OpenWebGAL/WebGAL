@@ -63,6 +63,10 @@ export function useMouseRightClickHotKey() {
   const validMenuPanelTag = useValidMenuPanelTag<typeof GUIStore>(GUIStore);
   const isShowExtra = useIsOpenedExtra<typeof GUIStore>(GUIStore);
   const handleContextMenu = useCallback((ev: MouseEvent) => {
+    if (GUIStore.current.isBooting) {
+      ev.preventDefault();
+      return false;
+    }
     if (isOpenedDialog()) {
       setComponentVisibility('showGlobalDialog', false);
       ev.preventDefault();
@@ -117,7 +121,7 @@ export function useMouseWheel() {
   // 问就是抄的999
   const prevDownWheelTimeRef = useRef(0);
   const handleMouseWheel = useCallback((ev: WheelEvent & { wheelDelta?: number }) => {
-    if (isPanicOverlayOpen()) return;
+    if (isPanicOverlayOpen() || GUIStore.current.isBooting) return;
     const direction =
       (ev.wheelDelta && (ev.wheelDelta > 0 ? 'up' : 'down')) ||
       (ev.detail && (ev.detail < 0 ? 'up' : 'down')) ||
@@ -168,7 +172,7 @@ export function usePanic() {
   const isPanicOverlayOpen = useIsPanicOverlayOpen(GUIStore);
   const setComponentVisibility = useSetComponentVisibility();
   const handlePressPanicButton = useCallback((ev: KeyboardEvent) => {
-    if (!isPanicButton(ev) || isTitleShown()) return;
+    if (!isPanicButton(ev) || isTitleShown() || GUIStore.current.isBooting) return;
     if (isPanicOverlayOpen()) {
       setComponentVisibility('showPanicOverlay', false);
       // todo: resume
@@ -198,13 +202,13 @@ export function useSkip() {
   // 判断按键是否为ctrl
   const isCtrlKey = useCallback((e: KeyboardEvent) => e.keyCode === 17, []);
   const handleCtrlKeydown = useCallback((e: KeyboardEvent) => {
-    if (isCtrlKey(e) && isGameActive()) {
+    if (isCtrlKey(e) && !GUIStore.current.isBooting && isGameActive()) {
       // 按下 ctrl 键快进时，强制全文快进
       startFast(true);
     }
   }, []);
   const handleCtrlKeyup = useCallback((e: KeyboardEvent) => {
-    if (isCtrlKey(e) && isGameActive()) {
+    if (isCtrlKey(e) && !GUIStore.current.isBooting && isGameActive()) {
       stopFast();
     }
   }, []);

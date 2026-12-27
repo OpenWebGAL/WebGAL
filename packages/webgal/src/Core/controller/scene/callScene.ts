@@ -4,7 +4,8 @@ import { logger } from '../../util/logger';
 import { continueSentence } from '@/Core/controller/gamePlay/nextSentence';
 import { clearPrefetchLinks } from '@/Core/util/prefetcher/assetsPrefetcher';
 import { normalizeSceneUrl } from '@/Core/util/gameAssetsAccess/sceneUrl';
-
+import { setVisibility } from '@/store/GUIReducer';
+import { webgalStore } from '@/store/store';
 import { WebGAL } from '@/Core/WebGAL';
 import { IGameVar } from '@/Core/Modules/stage/stageInterface';
 import { MAX_SCENE_STACK_DEPTH } from '@/Core/Modules/scene';
@@ -33,6 +34,9 @@ export const callScene = (sceneUrl: string, sceneName: string, locals: IGameVar 
   // 场景写入到运行时
   const sceneWritePromise = sceneFetcher(normalizedSceneUrl)
     .then((rawScene) => {
+      if (webgalStore.getState().GUI.isBooting) {
+        webgalStore.dispatch(setVisibility({ component: 'isBooting', visibility: false }));
+      }
       WebGAL.sceneManager.sceneData.currentScene = sceneParser(rawScene, sceneName, normalizedSceneUrl);
       WebGAL.sceneManager.sceneData.currentSentenceId = 0;
       clearPrefetchLinks();
