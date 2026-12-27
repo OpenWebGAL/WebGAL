@@ -6,47 +6,98 @@ import {
 } from './config/scriptConfig';
 import { configParser, WebgalConfig } from './configParser/configParser';
 import { fileType } from './interface/assets';
-import { IAsset } from './interface/sceneInterface';
+import {
+  arg,
+  BUILTIN_COMMANDS,
+  BuiltInCommandId,
+  CommandId,
+  commandType,
+  IAsset,
+  IScene,
+  ISentence,
+  normalizeLegacyCommandId,
+} from './interface/sceneInterface';
 import { sceneParser } from './sceneParser';
-import { IWebGALStyleObj, scss2cssinjsParser } from "./styleParser";
+import { IWebGALStyleObj, scss2cssinjsParser } from './styleParser';
 import {
   isLineBreakPlaceholder,
   sceneTextPreProcess,
   WEBGAL_LINE_BREAK_MARK,
-} from "./sceneTextPreProcessor";
+} from './sceneTextPreProcessor';
+import {
+  CommandArgSchema,
+  CommandDefinition,
+  CommandExtensionPatch,
+  CommandParseContext,
+  CommandRegistry,
+  CommandScanContext,
+  defineCommand,
+  ResolvedCommandDefinition,
+} from './registry/commandRegistry';
+import {
+  IRawArgNode,
+  IRawSentenceNode,
+  OffsetRange,
+  parseRawScene,
+} from './grammar/scriptGrammar';
+import { IChooseOptionNode, parseChooseOptions } from './grammar/chooseGrammar';
 
 export default class SceneParser {
-  private readonly SCRIPT_CONFIG_MAP: ConfigMap;
-  /**
-   * @param assetsPrefetcher 资源预取回调。省略时不收集资源：`sentenceAssets`、`subScene`、
-   * `assetsList`、`subSceneList` 均为空数组，适用于只需要语句结构的调用方（编辑器语法解析等）。
-   */
+  private readonly registry: CommandRegistry;
+
   constructor(
-    private readonly assetsPrefetcher: ((assetList: IAsset[]) => void) | undefined,
+    private readonly assetsPrefetcher:
+      | ((assetList: IAsset[]) => void)
+      | undefined,
     private readonly assetSetter: (
       fileName: string,
       assetType: fileType,
     ) => string,
-    private readonly ADD_NEXT_ARG_LIST: number[],
-    SCRIPT_CONFIG_INPUT: ConfigItem[] | ConfigMap,
+    private readonly ADD_NEXT_ARG_LIST: CommandId[] = [],
+    SCRIPT_CONFIG_INPUT:
+      | CommandDefinition[]
+      | ConfigItem[]
+      | ConfigMap = SCRIPT_CONFIG,
   ) {
-    if (Array.isArray(SCRIPT_CONFIG_INPUT)) {
-      this.SCRIPT_CONFIG_MAP = new Map();
-      SCRIPT_CONFIG_INPUT.forEach((config) => {
-        this.SCRIPT_CONFIG_MAP.set(config.scriptString, config);
-      });
-    } else {
-      this.SCRIPT_CONFIG_MAP = SCRIPT_CONFIG_INPUT;
-    }
+    this.registry = new CommandRegistry(
+      SCRIPT_CONFIG_INPUT as
+        | CommandDefinition[]
+        | Map<string, CommandDefinition>,
+      ADD_NEXT_ARG_LIST,
+    );
   }
-  /**
-   * 解析场景
-   * @param rawScene 原始场景
-   * @param sceneName 场景名称
-   * @param sceneUrl 场景url
-   * @return 解析后的场景
-   */
-  parse(rawScene: string, sceneName: string, sceneUrl: string) {
+
+  /** 注册单条自定义指令（也可覆盖同名内置指令的语义行为） */
+  registerCommand(definition: CommandDefinition): this {
+    this.registry.register(definition);
+    return this;
+  }
+
+  /** 批量注册自定义指令 */
+  registerCommands(definitions: CommandDefinition[]): this {
+    this.registry.registerAll(definitions);
+    return this;
+  }
+
+  /** 注销已注册的指令 */
+  unregisterCommand(scriptString: string): boolean {
+    return this.registry.unregister(scriptString);
+  }
+
+  /** 为已注册指令叠加附加参数 Schema 或解析/扫描钩子，返回精确卸载函数 */
+  extendCommand(
+    scriptString: string,
+    patch: CommandExtensionPatch,
+  ): () => void {
+    return this.registry.extend(scriptString, patch);
+  }
+
+  /** 查询已注册的指令定义 */
+  getCommand(scriptString: string): ResolvedCommandDefinition | undefined {
+    return this.registry.get(scriptString);
+  }
+
+  parse(rawScene: string, sceneName: string, sceneUrl: string): IScene {
     return sceneParser(
       rawScene,
       sceneName,
@@ -54,15 +105,20 @@ export default class SceneParser {
       this.assetsPrefetcher,
       this.assetSetter,
       this.ADD_NEXT_ARG_LIST,
-      this.SCRIPT_CONFIG_MAP,
+      this.registry,
     );
   }
 
-  parseConfig(configText: string) {
+  /** 仅运行预处理与 Chevrotain 语法分析，返回带字符偏移区间的逐行原始 AST */
+  parseAst(rawScene: string): IRawSentenceNode[] {
+    return parseRawScene(sceneTextPreProcess(rawScene));
+  }
+
+  parseConfig(configText: string): WebgalConfig {
     return configParser(configText);
   }
 
-  stringifyConfig(config: WebgalConfig) {
+  stringifyConfig(config: WebgalConfig): string {
     return config.reduce(
       (previousValue, curr) =>
         previousValue +
@@ -78,11 +134,45 @@ export default class SceneParser {
     );
   }
 
-  parseScssToWebgalStyleObj(scssString: string): IWebGALStyleObj{
+  parseScssToWebgalStyleObj(scssString: string): IWebGALStyleObj {
     return scss2cssinjsParser(scssString);
   }
-
 }
 
-export { ADD_NEXT_ARG_LIST, SCRIPT_CONFIG };
-export { sceneTextPreProcess, isLineBreakPlaceholder, WEBGAL_LINE_BREAK_MARK };
+export {
+  ADD_NEXT_ARG_LIST,
+  SCRIPT_CONFIG,
+  BUILTIN_COMMANDS,
+  commandType,
+  normalizeLegacyCommandId,
+  fileType,
+  sceneTextPreProcess,
+  isLineBreakPlaceholder,
+  WEBGAL_LINE_BREAK_MARK,
+  CommandRegistry,
+  defineCommand,
+  parseRawScene,
+  parseChooseOptions,
+};
+
+export type {
+  BuiltInCommandId,
+  CommandId,
+  arg,
+  IAsset,
+  ISentence,
+  IScene,
+  WebgalConfig,
+  ConfigItem,
+  ConfigMap,
+  CommandArgSchema,
+  CommandDefinition,
+  CommandExtensionPatch,
+  CommandParseContext,
+  CommandScanContext,
+  ResolvedCommandDefinition,
+  OffsetRange,
+  IRawArgNode,
+  IRawSentenceNode,
+  IChooseOptionNode,
+};

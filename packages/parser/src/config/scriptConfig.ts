@@ -1,10 +1,13 @@
-import {commandType} from '../interface/sceneInterface';
+import { commandType } from '../interface/sceneInterface';
 
 export const SCRIPT_CONFIG = [
   { scriptString: 'say', scriptType: commandType.say },
   { scriptString: 'changeBg', scriptType: commandType.changeBg },
   { scriptString: 'changeFigure', scriptType: commandType.changeFigure },
-  { scriptString: 'changeFigureDiff', scriptType: commandType.changeFigureDiff },
+  {
+    scriptString: 'changeFigureDiff',
+    scriptType: commandType.changeFigureDiff,
+  },
   { scriptString: 'bgm', scriptType: commandType.bgm },
   { scriptString: 'playVideo', scriptType: commandType.video },
   { scriptString: 'pixiPerform', scriptType: commandType.pixi },
@@ -32,7 +35,10 @@ export const SCRIPT_CONFIG = [
   { scriptString: 'setTextbox', scriptType: commandType.setTextbox },
   { scriptString: 'setAnimation', scriptType: commandType.setAnimation },
   { scriptString: 'playEffect', scriptType: commandType.playEffect },
-  { scriptString: 'setTempAnimation', scriptType: commandType.setTempAnimation },
+  {
+    scriptString: 'setTempAnimation',
+    scriptType: commandType.setTempAnimation,
+  },
   // comment?
   { scriptString: 'setTransform', scriptType: commandType.setTransform },
   { scriptString: 'setTransition', scriptType: commandType.setTransition },
@@ -60,5 +66,7 @@ export const ADD_NEXT_ARG_LIST = [
   commandType.callSteam,
 ];
 
+import { CommandDefinition } from '../registry/commandRegistry';
+
+export type ConfigItem = CommandDefinition;
 export type ConfigMap = Map<string, ConfigItem>;
-export type ConfigItem = { scriptString: string; scriptType: commandType };
