@@ -8,6 +8,7 @@ import cloneDeep from 'lodash/cloneDeep';
 import { SYSTEM_CONFIG } from '@/config';
 import { SceneManager } from '@/Core/Modules/scene';
 import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { webgalStore } from '@/store/store';
 
 export interface IBacklogItem {
   currentStageState: IStageState;
@@ -35,9 +36,14 @@ export class BacklogManager {
     this.backlog.push(item);
   }
   public saveCurrentStateToBacklog() {
-    // 存一下 Backlog
+    if (webgalStore.getState().GUI.isBooting) return;
+    // 存一下 Backlog（pluginState 遵循写时复制，多条历史间直接共享未变动的子树引用）
     const currentStageState = stageStateManager.getCalculationStageState();
-    const stageStateToBacklog = cloneDeep(currentStageState);
+    const { pluginState, ...coreFields } = currentStageState;
+    const stageStateToBacklog: IStageState = {
+      ...cloneDeep(coreFields),
+      pluginState: pluginState ? { ...pluginState } : {},
+    };
     stageStateToBacklog.PerformList.forEach((ele) => {
       ele.script.args.forEach((argelement) => {
         if (argelement.key === 'concat') {

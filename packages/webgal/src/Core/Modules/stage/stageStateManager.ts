@@ -92,6 +92,8 @@ export const initState: IStageState = {
   isDisableTextbox: false,
   replacedUIlable: {},
   figureMetaData: {},
+  pluginState: {},
+  prngSeed: 0x9e3779b9,
 };
 
 /**
@@ -112,6 +114,27 @@ export class StageStateManager {
 
   public getViewStageState(): IStageState {
     return this.viewStageState;
+  }
+
+  public getPluginState<T = unknown>(pluginId: string): T | undefined {
+    return this.calculationStageState.pluginState?.[pluginId] as T | undefined;
+  }
+
+  public getViewPluginState<T = unknown>(pluginId: string): T | undefined {
+    return this.viewStageState.pluginState?.[pluginId] as T | undefined;
+  }
+
+  /**
+   * 写时复制更新单个插件命名空间下的舞台状态：未改动的其他插件状态子树直接共享引用。
+   */
+  public setPluginState<T = unknown>(pluginId: string, updater: T | ((prev: T | undefined) => T)): void {
+    const currentMap = this.calculationStageState.pluginState ?? {};
+    const prev = currentMap[pluginId] as T | undefined;
+    const next = typeof updater === 'function' ? (updater as (p: T | undefined) => T)(prev) : updater;
+    this.calculationStageState.pluginState = {
+      ...currentMap,
+      [pluginId]: next,
+    };
   }
 
   public setStage<K extends keyof IStageState>(key: K, value: IStageState[K]) {
@@ -135,7 +158,11 @@ export class StageStateManager {
   public replaceCalculationStageState(stageState: IStageState) {
     // 读档、回溯与场景重建只恢复普通状态，不能携带上一次演算的换图意图。
     WebGAL.figureDiffManager.clear();
-    this.calculationStageState = cloneDeep(stageState);
+    const { pluginState, ...coreFields } = stageState;
+    this.calculationStageState = {
+      ...cloneDeep(coreFields),
+      pluginState: pluginState ? { ...pluginState } : {},
+    };
     this.calculationStageState.characterFigures ??= [];
   }
 
@@ -172,11 +199,21 @@ export class StageStateManager {
       } else if (transform) {
         const targetScale = state.effects[effectIndex].transform!.scale || {};
         const targetPosition = state.effects[effectIndex].transform!.position || {};
+        const targetCustomFilters = cloneDeep(state.effects[effectIndex].transform!.customFilters);
         if (transform.scale) Object.assign(targetScale, omitBy(transform.scale, isUndefined));
         if (transform.position) Object.assign(targetPosition, omitBy(transform.position, isUndefined));
         Object.assign(state.effects[effectIndex].transform!, omitBy(transform, isUndefined));
         state.effects[effectIndex].transform!.scale = targetScale;
         state.effects[effectIndex].transform!.position = targetPosition;
+        if (transform.customFilters) {
+          const mergedFilters = targetCustomFilters ?? {};
+          for (const [filterId, props] of Object.entries(transform.customFilters)) {
+            mergedFilters[filterId] = { ...(mergedFilters[filterId] ?? {}), ...omitBy(props, isUndefined) };
+          }
+          state.effects[effectIndex].transform!.customFilters = mergedFilters;
+        } else if (targetCustomFilters) {
+          state.effects[effectIndex].transform!.customFilters = targetCustomFilters;
+        }
       }
     } else {
       state.effects.push({
@@ -413,7 +450,11 @@ export class StageStateManager {
       notifyReact: options.notifyReact ?? true,
       skipAnimation: options.skipAnimation ?? false,
     };
-    this.viewStageState = cloneDeep(this.calculationStageState);
+    const { pluginState, ...coreFields } = this.calculationStageState;
+    this.viewStageState = {
+      ...cloneDeep(coreFields),
+      pluginState: pluginState ? { ...pluginState } : {},
+    };
     this.commitHandler?.(this.viewStageState, resolvedOptions);
     if (resolvedOptions.notifyReact) {
       this.notify();

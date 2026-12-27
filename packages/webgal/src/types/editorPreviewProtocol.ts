@@ -73,6 +73,9 @@ export interface Transform {
 
   shockwaveFilter?: number;
   radiusAlphaFilter?: number;
+
+  /** 插件注册的动态着色器滤镜参数（按 filterId 命名空间隔离） */
+  customFilters?: Record<string, Record<string, number | string>>;
 }
 
 export const COMPONENT_VISIBILITY_KEYS = [

@@ -30,6 +30,7 @@ export interface IGuiState {
   showPanicOverlay: boolean;
   isEnterGame: boolean;
   isShowLogo: boolean;
+  isBooting: boolean; // 启动脚本引导态
   enableAppreciationMode: boolean; // Pc102
   fontOptimization: boolean; // 字体优化
 }

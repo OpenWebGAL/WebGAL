@@ -141,19 +141,20 @@ export async function setStorageAsync() {
   return await localforage.setItem(WebGAL.gameKey, userDataState);
 }
 
-export async function getStorageAsync() {
+export async function getStorageAsync(): Promise<boolean> {
   const newUserData = await localforage.getItem(WebGAL.gameKey);
   if (!newUserData) {
     const userDataState = webgalStore.getState().userData;
     logger.warn('现在重置数据');
-    return await localforage.setItem(WebGAL.gameKey, userDataState);
+    await localforage.setItem(WebGAL.gameKey, userDataState);
+    return false;
   }
   const shouldMigrate = !checkUserDataProperty(newUserData);
   const normalizedUserData = normalizeUserData(newUserData as Partial<IUserData>);
   webgalStore.dispatch(resetUserData(normalizedUserData));
   if (shouldMigrate) {
     logger.warn('检测到旧版本用户数据，已补齐默认字段');
-    return await localforage.setItem(WebGAL.gameKey, normalizedUserData);
+    await localforage.setItem(WebGAL.gameKey, normalizedUserData);
   }
-  return;
+  return true;
 }

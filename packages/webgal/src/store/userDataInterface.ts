@@ -39,6 +39,8 @@ export interface IOptionData {
   voiceInterruption: voiceOption; // 是否中断语音
   fullScreen: fullScreenOption;
   skipAll: boolean; // 快进已读/快进全文
+  /** 插件注册的持久化玩家设置项（按 pluginId 命名空间隔离） */
+  pluginOptions?: Record<string, Record<string, string | number | boolean | null>>;
 }
 
 /**

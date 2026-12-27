@@ -18,8 +18,9 @@ import {
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import cloneDeep from 'lodash/cloneDeep';
 import { ISetGameVar } from '@/Core/Modules/stage/stageInterface';
+import { configAndOptionsRegistry } from '@/Core/kernel/configAndOptionsRegistry';
 
-const initialOptionSet: IOptionData = {
+export const initialOptionSet: IOptionData = {
   slPage: 1,
   volumeMain: 100, // 主音量
   textSpeed: 50, // 文字速度
@@ -111,6 +112,19 @@ const userDataSlice = createSlice({
       const { key, value } = action.payload;
       (state.optionData as any)[key] = value;
     },
+    setPluginOptionData: (
+      state,
+      action: PayloadAction<{ pluginId: string; key: string; value: string | number | boolean | null }>,
+    ) => {
+      const { pluginId, key, value } = action.payload;
+      if (!state.optionData.pluginOptions) {
+        state.optionData.pluginOptions = {};
+      }
+      if (!state.optionData.pluginOptions[pluginId]) {
+        state.optionData.pluginOptions[pluginId] = {};
+      }
+      state.optionData.pluginOptions[pluginId][key] = value;
+    },
     /**
      * 修改不跟随存档的全局变量
      * @param state 当前状态
@@ -139,12 +153,18 @@ const userDataSlice = createSlice({
       state.optionData.slSlot = action.payload.slot;
     },
     resetOptionSet(state) {
-      Object.assign(state.optionData, initialOptionSet);
+      Object.assign(state.optionData, configAndOptionsRegistry.buildEffectiveBuiltInOptionDefaults(initialOptionSet));
       delete state.optionData.slSlot;
     },
     resetAllData(state) {
       const { gameConfigInit } = state;
-      Object.assign(state, { ...cloneDeep(initState), globalGameVar: cloneDeep(gameConfigInit), gameConfigInit });
+      const resetOptions = configAndOptionsRegistry.buildEffectiveBuiltInOptionDefaults(initialOptionSet);
+      Object.assign(state, {
+        ...cloneDeep(initState),
+        optionData: resetOptions,
+        globalGameVar: cloneDeep(gameConfigInit),
+        gameConfigInit,
+      });
     },
     setReadHistory: (state, action: PayloadAction<Record<'key' | 'value', string>>) => {
       state.readHistory[action.payload.key] = action.payload.value;
@@ -156,6 +176,7 @@ export const {
   setUserData,
   resetUserData,
   setOptionData,
+  setPluginOptionData,
   setGlobalVar,
   setScriptManagedGlobalVar,
   setSlPage,

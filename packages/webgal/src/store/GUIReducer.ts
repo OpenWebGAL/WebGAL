@@ -32,6 +32,7 @@ const initState: IGuiState = {
   showPanicOverlay: false,
   isEnterGame: false,
   isShowLogo: true,
+  isBooting: false,
   enableAppreciationMode: false, // Paf87
   fontOptimization: false,
 };
