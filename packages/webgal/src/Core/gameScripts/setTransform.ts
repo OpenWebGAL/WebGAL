@@ -8,10 +8,10 @@ import {
 } from '@/Core/util/getSentenceArg';
 import { IAnimationObject } from '@/Core/controller/stage/pixi/PixiController';
 import { logger } from '@/Core/util/logger';
-import { AnimationFrame } from '../Modules/animations';
+import { AnimationFrame, normalizeAnimation } from '../Modules/animations';
 import { generateTransformAnimationObj } from '@/Core/controller/stage/pixi/animations/generateTransformAnimationObj';
 import { WebGAL } from '@/Core/WebGAL';
-import { applyAnimationEndState, getAnimateDuration } from '../Modules/animationFunctions';
+import { applyOneOffAnimationEndState } from '../Modules/animationFunctions';
 import { v4 as uuid } from 'uuid';
 import { generateTimelineObj } from '@/Core/controller/stage/pixi/animations/timeline';
 import { parseSetTransformFrame } from './parseTransformFrame';
@@ -43,9 +43,12 @@ export const setTransform = (sentence: ISentence): IPerform => {
     animationObj = [];
   }
 
-  WebGAL.animationManager.addAnimation(animationName, animationObj);
-  const animationDuration = getAnimateDuration(animationName);
-  const animationTimeline = applyAnimationEndState(animationName, target, writeDefault, writeFullEffect);
+  const { tracks: animationTimeline, duration: animationDuration } = applyOneOffAnimationEndState(
+    normalizeAnimation(animationObj, {}),
+    target,
+    writeDefault,
+    writeFullEffect,
+  );
   const key = `${target}-${animationName}-${animationDuration}`;
   let keepAnimationStopped = false;
   const startFunction = () => {

@@ -48,17 +48,25 @@ export interface IAnimationOverrides {
 }
 
 export class AnimationManager {
-  private animations: Array<IUserAnimation> = [];
+  private readonly animationMap = new Map<string, IAnimationV2>();
 
   /**
-   * 注册动画。无论传入的是旧接口的关键帧数组还是 v2 对象，都统一转换为 v2 格式保存
+   * 注册或覆盖命名动画（统一转换为 v2 格式保存，O(1) 查找且不会无限重复追加）。
    */
   public addAnimation(name: string, rawAnimation: unknown, overrides: IAnimationOverrides = {}) {
-    this.animations.push({ name, animation: normalizeAnimation(rawAnimation, overrides) });
+    this.animationMap.set(name, normalizeAnimation(rawAnimation, overrides));
   }
 
-  public getAnimations() {
-    return this.animations;
+  public getAnimation(name: string): IAnimationV2 | undefined {
+    return this.animationMap.get(name);
+  }
+
+  public removeAnimation(name: string): boolean {
+    return this.animationMap.delete(name);
+  }
+
+  public getAnimations(): IUserAnimation[] {
+    return [...this.animationMap.entries()].map(([name, animation]) => ({ name, animation }));
   }
 }
 

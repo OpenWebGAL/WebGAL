@@ -28,8 +28,8 @@ const pixiCherryBlossoms = (
   const effectsContainer =
     containerType === 'foreground' ? pixiStage.foregroundEffectsContainer : pixiStage.backgroundEffectsContainer;
 
-  const screenWidth = SCREEN_CONSTANTS.width;
-  const screenHeight = SCREEN_CONSTANTS.height;
+  const screenWidth = pixiStage.stageWidth || SCREEN_CONSTANTS.width;
+  const screenHeight = pixiStage.stageHeight || SCREEN_CONSTANTS.height;
 
   const container = new PIXI.Container();
 

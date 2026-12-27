@@ -3,7 +3,7 @@ import { IPerform } from '@/Core/Modules/perform/performInterface';
 import { getBooleanArgByKey, getStringArgByKey, resolveTransformArgs } from '@/Core/util/getSentenceArg';
 import { IAnimationObject } from '@/Core/controller/stage/pixi/PixiController';
 import { logger } from '@/Core/util/logger';
-import { applyAnimationEndState, getAnimateDuration } from '@/Core/Modules/animationFunctions';
+import { applyOneOffAnimationEndState } from '@/Core/Modules/animationFunctions';
 import { WebGAL } from '@/Core/WebGAL';
 import { v4 as uuid } from 'uuid';
 import { generateTimelineObj } from '@/Core/controller/stage/pixi/animations/timeline';
@@ -15,21 +15,24 @@ import { IAnimationOverrides, IAnimationV2, normalizeAnimation } from '@/Core/Mo
  */
 export const setTempAnimation = (sentence: ISentence): IPerform => {
   const animationName = uuid();
-  const { rawAnimation, overrides } = readTempAnimation(sentence);
-  WebGAL.animationManager.addAnimation(animationName, rawAnimation, overrides);
-  const animationDuration = getAnimateDuration(animationName);
+  const normalized = parseTempAnimation(sentence);
   const target = getStringArgByKey(sentence, 'target') ?? '0';
   const keep = getBooleanArgByKey(sentence, 'keep') ?? false;
   const parallel = getBooleanArgByKey(sentence, 'parallel') ?? false;
   const { writeDefault, writeFullEffect } = resolveTransformArgs(sentence, parallel);
 
-  const key = `${target}-${animationName}-${animationDuration}`;
   const performInitName = `animation-${target}`;
   const performName = parallel ? `${performInitName}#${animationName}` : performInitName;
   let keepAnimationStopped = false;
 
   if (!parallel) WebGAL.gameplay.performController.unmountPerform(performInitName, true);
-  const animationTimeline = applyAnimationEndState(animationName, target, writeDefault, writeFullEffect);
+  const { tracks: animationTimeline, duration: animationDuration } = applyOneOffAnimationEndState(
+    normalized,
+    target,
+    writeDefault,
+    writeFullEffect,
+  );
+  const key = `${target}-${animationName}-${animationDuration}`;
 
   const startFunction = () => {
     if (keep && keepAnimationStopped) {

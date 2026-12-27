@@ -28,6 +28,30 @@ export function getAnimationObject(
   return null;
 }
 
+import { IAnimationV2 } from '@/Core/Modules/animations';
+
+/**
+ * 一次性临时动画（setTempAnimation / setTransform / 临时入场过渡）直接按局部动画对象计算终态与轨道，不写入全局动画表避免内存单调泄漏。
+ */
+export function applyOneOffAnimationEndState(
+  animation: IAnimationV2,
+  target: string,
+  writeDefault: boolean,
+  writeFullEffect = true,
+): { tracks: IAnimationTrack[] | null; duration: number } {
+  const keyframes = animation.keyframes;
+  const duration = keyframes.length > 0 ? keyframes[keyframes.length - 1].time : 0;
+  const targetEffect = stageStateManager.getCalculationStageState().effects.find((e) => e.target === target);
+  const currentTransform = targetEffect?.transform ?? baseTransform;
+  const tracks = buildAnimationTracks(animation, {
+    base: writeDefault ? baseTransform : currentTransform,
+    writeFullEffect,
+  });
+  if (!tracks || tracks.length === 0) return { tracks: null, duration };
+  stageStateManager.updateEffect({ target, transform: getTracksEndState(tracks) });
+  return { tracks, duration };
+}
+
 /**
  * 在演算期把动画终态写入 effects，并返回动画轨道供演出播放
  */
@@ -69,9 +93,9 @@ function getAnimationTracks(
   writeDefault: boolean,
   writeFullEffect: boolean,
 ): IAnimationTrack[] | null {
-  const userAnimation = WebGAL.animationManager.getAnimations().find((ani) => ani.name === animationName);
-  if (!userAnimation) return null;
-  const tracks = buildAnimationTracks(userAnimation.animation, {
+  const animation = WebGAL.animationManager.getAnimation(animationName);
+  if (!animation) return null;
+  const tracks = buildAnimationTracks(animation, {
     base: writeDefault ? baseTransform : currentTransform,
     writeFullEffect,
   });
@@ -83,14 +107,14 @@ function getAnimationTracks(
  * 是否为相对动画。相对动画的结果依赖执行时的舞台状态，重复执行会叠加
  */
 export function isRelativeAnimation(animationName: string) {
-  return WebGAL.animationManager.getAnimations().find((ani) => ani.name === animationName)?.animation.relative ?? false;
+  return WebGAL.animationManager.getAnimation(animationName)?.relative ?? false;
 }
 
 export function getAnimateDuration(animationName: string) {
-  const userAnimation = WebGAL.animationManager.getAnimations().find((ani) => ani.name === animationName);
-  if (userAnimation) {
+  const animation = WebGAL.animationManager.getAnimation(animationName);
+  if (animation) {
     // 关键帧已按时间排序，最后一帧的时间就是动画时长
-    const keyframes = userAnimation.animation.keyframes;
+    const keyframes = animation.keyframes;
     return keyframes.length > 0 ? keyframes[keyframes.length - 1].time : 0;
   }
   return 0;

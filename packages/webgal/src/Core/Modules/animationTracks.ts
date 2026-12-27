@@ -74,12 +74,31 @@ export function getTracksEndState(tracks: IAnimationTrack[]): ITransform {
   return endState;
 }
 
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
+
+function getDynamicCustomFilterPaths(): string[] {
+  const paths: string[] = [];
+  for (const desc of stagePluginRegistry.getAllFilterDescriptors()) {
+    for (const [propKey, schema] of Object.entries(desc.properties)) {
+      if (typeof schema.default === 'number') {
+        paths.push(`customFilters.${desc.id}.${propKey}`);
+      }
+    }
+  }
+  return paths;
+}
+
+export function getAllAnimatablePaths(): string[] {
+  return [...ANIMATABLE_PATHS, ...getDynamicCustomFilterPaths()];
+}
+
 /**
  * 动画会改变哪些属性：关键帧中出现过的属性。v1 开启 writeFullEffect 时为全部属性
  */
 function getAnimatedPaths(animation: IAnimationV2, writeFullEffect: boolean): string[] {
-  if (animation.version === 1 && writeFullEffect) return ANIMATABLE_PATHS;
-  return ANIMATABLE_PATHS.filter((path) => animation.keyframes.some((frame) => hasValue(frame, path)));
+  const allPaths = getAllAnimatablePaths();
+  if (animation.version === 1 && writeFullEffect) return allPaths;
+  return allPaths.filter((path) => animation.keyframes.some((frame) => hasValue(frame, path)));
 }
 
 function buildTrackPoints(animation: IAnimationV2, path: string, baseValue: number): ITrackPoint[] {
@@ -102,10 +121,16 @@ function buildTrackPoints(animation: IAnimationV2, path: string, baseValue: numb
 }
 
 /**
- * 属性的相对计算方式。position.x 这样的嵌套属性按顶层属性名（position）查找，即设置同时作用于两轴
+ * 属性的相对计算方式。position.x 这样的嵌套属性按顶层属性名（position）查找；自定义滤镜读取其属性 Schema 声明的 relativeCalc
  */
 function getRelativeCalc(animation: IAnimationV2, path: string): RelativeCalc {
   if (!animation.relative) return 'absolute';
+  if (animation.relativeCalc[path]) return animation.relativeCalc[path]!;
+  if (path.startsWith('customFilters.')) {
+    const [, filterId, propKey] = path.split('.');
+    const schemaCalc = stagePluginRegistry.getFilterDescriptor(filterId)?.properties[propKey]?.relativeCalc;
+    if (schemaCalc) return schemaCalc;
+  }
   const key = path.split('.')[0];
   return animation.relativeCalc[key] ?? DEFAULT_RELATIVE_CALC[key] ?? 'absolute';
 }
@@ -128,8 +153,15 @@ function hasValue(frame: Keyframe, path: string): boolean {
 }
 
 /**
- * 读取变换中的属性值，变换中没有时取 baseTransform 的值（演算状态中的变换可能不完整）
+ * 读取变换中的属性值，变换中没有时取 baseTransform 或自定义滤镜默认值
  */
 function readValue(transform: ITransform, path: string): number {
-  return get(transform, path) ?? get(baseTransform, path);
+  const val = get(transform, path);
+  if (typeof val === 'number') return val;
+  if (path.startsWith('customFilters.')) {
+    const [, filterId, propKey] = path.split('.');
+    const def = stagePluginRegistry.getFilterDescriptor(filterId)?.properties[propKey]?.default;
+    return typeof def === 'number' ? def : 0;
+  }
+  return get(baseTransform, path);
 }

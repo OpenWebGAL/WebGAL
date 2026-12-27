@@ -9,6 +9,7 @@ import { BevelFilter } from '@/Core/controller/stage/pixi/shaders/BevelFilter';
 import * as PIXI from 'pixi.js';
 import { BlurFilter } from '@pixi/filter-blur';
 import { INIT_RAD, RadiusAlphaFilter } from '@/Core/controller/stage/pixi/shaders/RadiusAlphaFilter';
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
 import { logger } from '@/Core/util/logger';
 
 /**
@@ -723,8 +724,76 @@ export class WebGALPixiContainer extends PIXI.Container {
     this.removeIfDefault(propConfig.filterName);
   }
 
-  private insertFilterWithPriority(name: string, filter: PIXI.Filter) {
-    const priority = FILTER_CONFIGS[name]?.priority ?? 0;
+  private customFilterValues = new Map<string, Record<string, number | string>>();
+
+  public getCustomFilterProperty(filterId: string, propKey: string): number | string | undefined {
+    const desc = stagePluginRegistry.getFilterDescriptor(filterId);
+    if (!desc) return undefined;
+    const stored = this.customFilterValues.get(filterId)?.[propKey];
+    return stored !== undefined ? stored : desc.properties[propKey]?.default;
+  }
+
+  public setCustomFilterProperty(filterId: string, propKey: string, value: number | string): void {
+    const desc = stagePluginRegistry.getFilterDescriptor(filterId);
+    if (!desc || !desc.properties[propKey]) return;
+
+    const currentVals: Record<string, number | string> = this.customFilterValues.get(filterId) ?? {};
+    if (this.customFilterValues.get(filterId) === undefined) {
+      for (const [k, schema] of Object.entries(desc.properties)) {
+        currentVals[k] = schema.default;
+      }
+    }
+    currentVals[propKey] = value;
+    this.customFilterValues.set(filterId, currentVals);
+
+    const isNeutral = desc.isNeutral
+      ? desc.isNeutral(currentVals)
+      : Object.entries(desc.properties).every(([k, schema]) => currentVals[k] === schema.default);
+
+    const internalKey = `plugin:${filterId}`;
+    if (isNeutral) {
+      const existing = this.containerFilters.get(internalKey);
+      if (existing) {
+        this.removeFilterByName(internalKey);
+        desc.destroy?.(existing);
+      }
+      return;
+    }
+
+    let inst = this.containerFilters.get(internalKey);
+    if (!inst) {
+      inst = desc.create();
+      this.insertFilterWithPriority(internalKey, inst, desc.order ?? 0);
+    }
+    desc.properties[propKey].apply(inst, value, this);
+  }
+
+  public applyCustomFilters(customFilters?: Record<string, Record<string, number | string>>): void {
+    const activeIds = new Set(Object.keys(customFilters ?? {}));
+    for (const [filterId] of this.customFilterValues) {
+      if (!activeIds.has(filterId)) {
+        const desc = stagePluginRegistry.getFilterDescriptor(filterId);
+        const internalKey = `plugin:${filterId}`;
+        const existing = this.containerFilters.get(internalKey);
+        if (existing) {
+          this.removeFilterByName(internalKey);
+          desc?.destroy?.(existing);
+        }
+        this.customFilterValues.delete(filterId);
+      }
+    }
+    if (!customFilters) return;
+    for (const [filterId, props] of Object.entries(customFilters)) {
+      for (const [propKey, val] of Object.entries(props)) {
+        if (val !== undefined) {
+          this.setCustomFilterProperty(filterId, propKey, val);
+        }
+      }
+    }
+  }
+
+  private insertFilterWithPriority(name: string, filter: PIXI.Filter, explicitPriority?: number) {
+    const priority = explicitPriority ?? FILTER_CONFIGS[name]?.priority ?? 0;
 
     if (!this.filters || this.filters.length === 0) {
       this.filters = [filter];
@@ -738,16 +807,16 @@ export class WebGALPixiContainer extends PIXI.Container {
         }
         const currentName = this.filterToName.get(currentFilter);
         if (currentName) {
-          const currentPriority = FILTER_CONFIGS[currentName]?.priority ?? 0;
+          const currentPriority = currentName.startsWith('plugin:')
+            ? stagePluginRegistry.getFilterDescriptor(currentName.slice(7))?.order ?? 0
+            : FILTER_CONFIGS[currentName]?.priority ?? 0;
           if (priority > currentPriority) {
             insertIndex = i;
             break;
           }
-        } else {
-          if (priority > 0) {
-            insertIndex = i;
-            break;
-          }
+        } else if (priority > 0) {
+          insertIndex = i;
+          break;
         }
       }
       this.filters.splice(insertIndex, 0, filter);

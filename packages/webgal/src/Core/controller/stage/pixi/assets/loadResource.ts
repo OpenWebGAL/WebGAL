@@ -1,8 +1,31 @@
 import { Texture } from 'pixi.js';
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
 import { Assets, decodeData } from './assetParsers';
 import { LoadDependency, PreparedResource, ResourceRequest } from './resourceTypes';
 
 export async function loadResource(request: ResourceRequest, dependency: LoadDependency): Promise<PreparedResource> {
+  const customDesc = stagePluginRegistry.getResourceKind(request.kind);
+  if (customDesc) {
+    const loaded = await Assets.loader.load({ src: request.url, data: { webgalKind: customDesc.decodeAs } });
+    const rawValue = loaded instanceof Texture ? loaded : decodeData(loaded, customDesc.decodeAs);
+    if (customDesc.prepare) {
+      const prepared = await customDesc.prepare(rawValue, request.url, dependency);
+      const prevDispose = prepared.dispose;
+      return {
+        ...prepared,
+        dispose: async () => {
+          await prevDispose?.();
+          await Assets.loader.unload(request.url);
+        },
+      };
+    }
+    return {
+      value: rawValue,
+      textures: rawValue instanceof Texture ? [rawValue] : [],
+      dispose: () => Assets.loader.unload(request.url),
+    };
+  }
+
   if (request.kind === 'live2d') {
     const { loadLive2dResources } = await import('./live2dAssets');
     return loadLive2dResources(request.url, dependency);

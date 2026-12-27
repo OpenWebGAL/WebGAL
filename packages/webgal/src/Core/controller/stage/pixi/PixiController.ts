@@ -26,6 +26,10 @@ import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
 import { queryStageObjectReferenceBox, type QueryTargetReferenceBoxResult } from './referenceBox';
 import { assignPixiTransform } from './stageEffectTransform';
 
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
+import type { FigureMountContext, FigureRendererAdapter, MountedFigureHandle } from '@/Core/kernel/extensionTypes';
+import type { StageDimensions } from '@/Core/kernel/types';
+
 export interface IAnimationObject {
   setStartState: Function;
   setEndState: Function;
@@ -50,7 +54,7 @@ export interface IStageObject {
   // 相关的源 url
   sourceUrl: string;
   sourceExt: string;
-  sourceType: 'img' | 'live2d' | 'spine' | 'character' | 'gif' | 'video' | 'stage';
+  sourceType: 'img' | 'live2d' | 'spine' | 'character' | 'gif' | 'video' | 'stage' | (string & {});
   spineAnimation?: string;
   /** 创建这个立绘时用的身份，见 syncPixiStageState 的 getFigureIdentity */
   figureIdentity?: string;
@@ -62,6 +66,8 @@ export interface IStageObject {
   characterRequestId?: string;
   isExiting?: boolean;
   releaseInstance?: () => void;
+  /** 插件渲染适配器或内置受管挂载句柄 */
+  handle?: MountedFigureHandle;
   /** 口型、眨眼各自最新的换图请求，旧请求完成时据此丢弃 */
   textureRequests?: Partial<Record<'mouth' | 'blink', string>>;
   /** Sprite 当前显示的口型眨眼图地址；未设置时显示的是 sourceUrl */
@@ -77,13 +83,6 @@ export interface ILive2DRecord {
   blink: BlinkParam;
   focus: FocusParam;
 }
-
-// export interface IRegisterTickerOpr {
-//   tickerGeneratorFn: (targetKey: string, duration: number) => PIXI.TickerCallback<number>;
-//   key: string;
-//   target: string;
-//   duration: number;
-// }
 
 // @ts-ignore
 window.PIXI = PIXI;
@@ -110,12 +109,6 @@ export default class PixiStage {
   public readonly backgroundContainer: PIXI.Container;
   public backgroundObjects = this.createReactiveList<IStageObject>([]);
   public mainStageObject: IStageObject;
-  /**
-   * 添加 Spine 立绘
-   * @param key 立绘的标识，一般和立绘位置有关
-   * @param url 立绘图片url
-   * @param presetPosition
-   */
   public addSpineFigure = addSpineFigureImpl.bind(this);
   public addSpineBg = addSpineBgImpl.bind(this);
   public addCharacterFigure = addCharacterFigureImpl.bind(this);
@@ -131,24 +124,27 @@ export default class PixiStage {
   // 更新 ticker 状态的防抖标记
   private isTickerUpdatePending = false;
   private referenceBoxWaiters = new Map<string, Set<() => void>>();
+  /** 受管口型张合度记录（key -> 0..1），防止 Live2D 每帧动作更新将口型覆盖回闭嘴态 */
+  private managedMouthOpenY = new Map<string, number>();
 
-  /**
-   * 暂时没用上，以后可能用
-   * @private
-   */
   private MAX_TEX_COUNT = 10;
 
-  public constructor() {
+  public constructor(initialDimensions?: StageDimensions) {
+    if (initialDimensions) {
+      this.stageWidth = initialDimensions.width;
+      this.stageHeight = initialDimensions.height;
+    }
     const app = new PIXI.Application({
+      width: this.stageWidth,
+      height: this.stageHeight,
       backgroundAlpha: 0,
       preserveDrawingBuffer: true,
       autoStart: false,
     });
     // @ts-ignore
-
     window.PIXIapp = this; // @ts-ignore
     window.__PIXI_APP__ = app;
-    // 清空原节点
+    // 若舞台 DOM 容器已存在则立即挂载画布，否则待 React <Stage /> 挂载时调用 mountCanvas 接入
     const pixiContainer = document.getElementById('pixiContianer');
     if (pixiContainer) {
       pixiContainer.innerHTML = '';
@@ -162,9 +158,9 @@ export default class PixiStage {
     // @ts-ignore
     app.renderer.autoResize = true;
     const appRoot = document.getElementById('root');
-    if (appRoot) {
-      app.renderer.resize(appRoot.clientWidth, appRoot.clientHeight);
-    }
+    const targetW = initialDimensions?.width ?? (appRoot?.clientWidth || this.stageWidth);
+    const targetH = initialDimensions?.height ?? (appRoot?.clientHeight || this.stageHeight);
+    app.renderer.resize(targetW, targetH);
     if (isIOS) {
       app.renderer.view.style.zIndex = '-5';
     }
@@ -206,6 +202,29 @@ export default class PixiStage {
     this.currentApp = app;
     if (app.renderer instanceof PIXI.Renderer) this.assets.attach(app.renderer);
     this.requestRender();
+  }
+
+  public mountCanvas(containerEl?: HTMLElement | null): void {
+    const target = containerEl ?? (typeof document !== 'undefined' ? document.getElementById('pixiContianer') : null);
+    const view = this.currentApp?.view;
+    if (!target || !view || view.parentElement === target) return;
+    target.innerHTML = '';
+    target.appendChild(view);
+    this.requestRender();
+  }
+
+  public resizeStage(width: number, height: number): void {
+    this.stageWidth = width;
+    this.stageHeight = height;
+    this.currentApp?.renderer.resize(width, height);
+    this.mainStageContainer.setBaseX(width / 2);
+    this.mainStageContainer.setBaseY(height / 2);
+    this.mainStageContainer.pivot.set(width / 2, height / 2);
+    this.requestRender();
+  }
+
+  public getFigureHandleByKey(key: string): MountedFigureHandle | undefined {
+    return this.figureObjects.find((e) => e.key === key && !e.isExiting)?.handle;
   }
 
   public requestRender() {
@@ -555,27 +574,23 @@ export default class PixiStage {
       // 对象已同步入表，资源就绪后直接挂载；动画由 commit 后的演出启动。
       const texture = this.assets.getReady<PIXI.Texture>({ url, kind: 'texture' });
       if (texture && this.getStageObjByUuid(figureUuid)) {
-        /**
-         * 重设大小
-         */
-        const originalWidth = texture.width;
-        const originalHeight = texture.height;
-        const scaleX = this.stageWidth / originalWidth;
-        const scaleY = this.stageHeight / originalHeight;
-        const targetScale = Math.min(scaleX, scaleY);
+        const layout = stagePluginRegistry.computeFigureLayout({
+          figureKind: sourceExt === 'gif' ? 'gif' : 'image',
+          adapterId: '@webgal/texture',
+          position: presetPosition,
+          intrinsicWidth: texture.width,
+          intrinsicHeight: texture.height,
+          stageWidth: this.stageWidth,
+          stageHeight: this.stageHeight,
+        });
         const figureSprite = new PIXI.Sprite(texture);
-        figureSprite.scale.x = targetScale;
-        figureSprite.scale.y = targetScale;
+        figureSprite.scale.x = layout.scaleX;
+        figureSprite.scale.y = layout.scaleY;
         figureSprite.anchor.set(0.5);
         figureSprite.position.y = this.stageHeight / 2;
-        const targetWidth = originalWidth * targetScale;
-        const targetHeight = originalHeight * targetScale;
-        thisFigureContainer.setBaseY(this.stageHeight / 2);
-        if (targetHeight < this.stageHeight) {
-          thisFigureContainer.setBaseY(this.stageHeight / 2 + (this.stageHeight - targetHeight) / 2);
-        }
-        thisFigureContainer.setBaseX(getFigureBaseX(presetPosition, this.stageWidth, targetWidth));
-        thisFigureContainer.pivot.set(0, this.stageHeight / 2);
+        thisFigureContainer.setBaseY(layout.baseY);
+        thisFigureContainer.setBaseX(layout.baseX);
+        thisFigureContainer.pivot.set(layout.pivotX, layout.pivotY);
         thisFigureContainer.addChild(figureSprite);
         if (texture.baseTexture.resource instanceof GifResource) texture.baseTexture.resource.play();
         this.notifyTargetReferenceBoxChanged(key);
@@ -583,16 +598,105 @@ export default class PixiStage {
       }
     };
 
-    /**
-     * 加载器部分
-     */
     this.loadStageAsset(figureUuid, setup);
   }
 
-  /**
-   * Live2d立绘，如果要使用 Live2D，取消这里的注释
-   * @param jsonPath
-   */
+  // eslint-disable-next-line max-params
+  public addCustomFigure(key: string, url: string, position: IFigurePosition, adapter: FigureRendererAdapter) {
+    const thisFigureContainer = new WebGALPixiContainer();
+    if (this.figureObjects.some((e) => e.key === key)) {
+      this.removeStageObjectByKey(key);
+    }
+    const metadata = this.getFigureMetadataByKey(key);
+    if (metadata?.zIndex !== undefined) thisFigureContainer.zIndex = metadata.zIndex;
+    if (metadata?.blendMode !== undefined) thisFigureContainer.blendMode = metadata.blendMode;
+
+    this.figureContainer.addChild(thisFigureContainer);
+    const figureUuid = uuid();
+    const ext = this.getExtName(url);
+    const stageObj: IStageObject = {
+      uuid: figureUuid,
+      key,
+      pixiContainer: thisFigureContainer,
+      sourceUrl: url,
+      sourceType: adapter.id,
+      sourceExt: ext,
+    };
+    this.figureObjects.push(stageObj);
+
+    const viewState = stageStateManager.getViewStageState();
+    const motionEntry = viewState.live2dMotion.find((e) => e.target === key);
+    const mountCtx: FigureMountContext = {
+      key,
+      uuid: figureUuid,
+      url,
+      ext,
+      position,
+      overrideBounds: motionEntry?.overrideBounds,
+      container: thisFigureContainer,
+      stageDimensions: { width: this.stageWidth, height: this.stageHeight },
+      loadAsset: <T = unknown>(req: { url: string; kind: string }, onReady: (val: T) => void) => {
+        this.loadStageAsset(
+          figureUuid,
+          () => {
+            const val = this.assets.getReady<T>(req);
+            if (val !== undefined && this.getStageObjByUuid(figureUuid)) onReady(val);
+          },
+          req,
+        );
+      },
+      applyInitialLayout: (intrinsicSize, figureKind) => {
+        const layout = stagePluginRegistry.computeFigureLayout({
+          figureKind,
+          adapterId: adapter.id,
+          position,
+          intrinsicWidth: intrinsicSize.width,
+          intrinsicHeight: intrinsicSize.height,
+          stageWidth: this.stageWidth,
+          stageHeight: this.stageHeight,
+          overrideBounds: motionEntry?.overrideBounds,
+        });
+        for (const child of thisFigureContainer.children) {
+          child.scale.set(layout.scaleX, layout.scaleY);
+          child.position.y = this.stageHeight / 2;
+        }
+        thisFigureContainer.setBaseX(layout.baseX);
+        thisFigureContainer.setBaseY(layout.baseY);
+        thisFigureContainer.pivot.set(layout.pivotX, layout.pivotY);
+      },
+      notifyReferenceBoxChanged: () => this.notifyTargetReferenceBoxChanged(key),
+      getInitialLive2DState: () => {
+        const latest = stageStateManager.getViewStageState();
+        const mot = latest.live2dMotion.find((e) => e.target === key);
+        const exp = latest.live2dExpression.find((e) => e.target === key);
+        const blk = latest.live2dBlink.find((e) => e.target === key);
+        const foc = latest.live2dFocus.find((e) => e.target === key);
+        return {
+          motion: mot?.motion,
+          skin: mot?.skin,
+          expression: exp?.expression,
+          blink: blk?.blink ? { ...baseBlinkParam, ...blk.blink } : undefined,
+          focus: foc?.focus ? { ...baseFocusParam, ...foc.focus } : undefined,
+        };
+      },
+      requestRender: () => this.requestRender(),
+    };
+
+    Promise.resolve(adapter.mount(mountCtx))
+      .then((handle) => {
+        const current = this.getStageObjByUuid(figureUuid);
+        if (!current) {
+          handle.destroy?.();
+          return;
+        }
+        current.handle = handle;
+        current.sourceType = handle.sourceType || adapter.id;
+        current.releaseInstance = () => handle.destroy?.();
+        this.updateTickerStatus();
+      })
+      .catch((err) => logger.warn(`插件立绘适配器 "${adapter.id}" 挂载失败: ${url}`, err));
+  }
+
   // eslint-disable-next-line max-params
   public addLive2dFigure(key: string, jsonPath: string, pos: IFigurePosition) {
     try {
@@ -601,28 +705,22 @@ export default class PixiStage {
 
       figureCash.push(jsonPath);
 
-      // 准备用于存放这个立绘的 Container
       const thisFigureContainer = new WebGALPixiContainer();
 
-      // 是否有相同 key 的立绘
       const setFigIndex = this.figureObjects.findIndex((e) => e.key === key);
-      const isFigSet = setFigIndex >= 0;
-
-      // 已经有一个这个 key 的立绘存在了
-      if (isFigSet) {
+      if (setFigIndex >= 0) {
         this.removeStageObjectByKey(key);
       }
 
       const metadata = this.getFigureMetadataByKey(key);
       if (metadata) {
-        if (metadata.zIndex) {
+        if (metadata.zIndex !== undefined) {
           thisFigureContainer.zIndex = metadata.zIndex;
         }
-        if (metadata.blendMode) {
+        if (metadata.blendMode !== undefined) {
           thisFigureContainer.blendMode = metadata.blendMode;
         }
       }
-      // 挂载
       this.figureContainer.addChild(thisFigureContainer);
       const figureUuid = uuid();
       this.figureObjects.push({
@@ -646,7 +744,6 @@ export default class PixiStage {
             if (mot?.overrideBounds) {
               overrideBounds = mot.overrideBounds;
             }
-            console.log(overrideBounds);
             const models = await Promise.all([
               Live2D.Live2DModel.from(jsonPath, {
                 autoInteract: false,
@@ -664,32 +761,33 @@ export default class PixiStage {
                 model.destroy();
                 return;
               }
-              const scaleX = stageWidth / model.width;
-              const scaleY = stageHeight / model.height;
-              const targetScale = Math.min(scaleX, scaleY);
-              const targetWidth = model.width * targetScale;
-              const targetHeight = model.height * targetScale;
-              model.scale.x = targetScale;
-              model.scale.y = targetScale;
+              stageWidth = instance.stageWidth;
+              stageHeight = instance.stageHeight;
+              const layout = stagePluginRegistry.computeFigureLayout({
+                figureKind: 'live2d',
+                adapterId: '@webgal/live2d',
+                position: pos,
+                intrinsicWidth: model.width,
+                intrinsicHeight: model.height,
+                stageWidth,
+                stageHeight,
+                overrideBounds,
+              });
+              model.scale.x = layout.scaleX;
+              model.scale.y = layout.scaleY;
               model.anchor.set(0.5);
               model.pivot.x += (overrideBounds[0] + overrideBounds[2]) * 0.5;
               model.pivot.y += (overrideBounds[1] + overrideBounds[3]) * 0.5;
               model.position.x = 0;
               model.position.y = stageHeight / 2;
 
-              let baseY = stageHeight / 2;
-              if (targetHeight < stageHeight) {
-                baseY = stageHeight / 2 + (stageHeight - targetHeight) / 2;
-              }
-              thisFigureContainer.setBaseY(baseY);
-              thisFigureContainer.setBaseX(getFigureBaseX(pos, stageWidth, targetWidth));
-
+              thisFigureContainer.setBaseY(layout.baseY);
+              thisFigureContainer.setBaseX(layout.baseX);
               thisFigureContainer.pivot.set(0, stageHeight / 2);
 
               let animation_index = 0;
               let priority_number = 3;
 
-              // motion
               let motionToSet = '';
               const motionFromState = stageStateManager.getViewStageState().live2dMotion.find((e) => e.target === key);
               if (motionFromState) {
@@ -698,7 +796,6 @@ export default class PixiStage {
               instance.updateL2dMotionByKey(key, motionToSet);
               model.motion(motionToSet, animation_index, priority_number);
 
-              // expression
               let expressionToSet = '';
               const expressionFromState = stageStateManager
                 .getViewStageState()
@@ -709,7 +806,6 @@ export default class PixiStage {
               instance.updateL2dExpressionByKey(key, expressionToSet);
               model.expression(expressionToSet);
 
-              // blink
               let blinkToSet: BlinkParam = baseBlinkParam;
               const blinkFromState = stageStateManager.getViewStageState().live2dBlink.find((e) => e.target === key);
               if (blinkFromState) {
@@ -718,7 +814,6 @@ export default class PixiStage {
               instance.updateL2dBlinkByKey(key, blinkToSet);
               model.internalModel?.setBlinkParam(blinkToSet);
 
-              // focus
               let focusToSet: FocusParam = baseFocusParam;
               const focusFromState = stageStateManager.getViewStageState().live2dFocus.find((e) => e.target === key);
               if (focusFromState) {
@@ -727,10 +822,18 @@ export default class PixiStage {
               instance.updateL2dFocusByKey(key, focusToSet);
               model.internalModel?.focusController?.focus(focusToSet.x, focusToSet.y, focusToSet.instant);
 
-              // lip-sync is still a problem and you can not.
-              Live2D.SoundManager.volume = 0; // @ts-ignore
+              Live2D.SoundManager.volume = 0;
+              // 在每帧动作计算完毕、提交给 coreModel 之前重放受管口型值，防止动作覆盖嘴巴参数
+              model.internalModel?.on?.('beforeModelUpdate', () => {
+                const mouthVal = instance.managedMouthOpenY.get(key);
+                if (mouthVal !== undefined) {
+                  model.internalModel?.coreModel?.setParamFloat?.('PARAM_MOUTH_OPEN_Y', mouthVal);
+                  model.internalModel?.coreModel?.setParameterValueById?.('ParamMouthOpenY', mouthVal);
+                }
+              });
 
               thisFigureContainer.addChild(model);
+              stagePluginRegistry.notifyLive2DModelCreated(key, model);
               instance.notifyTargetReferenceBoxChanged(key);
               instance.requestRender();
             });
@@ -738,9 +841,6 @@ export default class PixiStage {
         }
       };
 
-      /**
-       * 加载器部分
-       */
       this.loadStageAsset(figureUuid, setup);
     } catch (error) {
       console.error('Live2d Module err: ' + error);
@@ -748,8 +848,11 @@ export default class PixiStage {
   }
 
   public changeModelMotionByKey(key: string, motion: string) {
-    // logger.debug(`Applying motion ${motion} to ${key}`);
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setMotion) {
+      target.handle.setMotion(motion);
+      return;
+    }
     if (target?.sourceType === 'live2d') {
       const figureRecordTarget = this.live2dFigureRecorder.find((e) => e.target === key);
       if (target && figureRecordTarget?.motion !== motion) {
@@ -760,7 +863,7 @@ export default class PixiStage {
           let category_name = motion;
           let animation_index = 0;
           let priority_number = 3; // @ts-ignore
-          const internalModel = model?.internalModel ?? undefined; // 安全访问
+          const internalModel = model?.internalModel ?? undefined;
           internalModel?.motionManager?.stopAllMotions?.();
           // @ts-ignore
           model.motion(category_name, animation_index, priority_number);
@@ -768,7 +871,6 @@ export default class PixiStage {
         this.updateL2dMotionByKey(key, motion);
       }
     } else if (target?.sourceType === 'spine') {
-      // 处理 Spine 动画切换
       this.changeSpineAnimationByKey(key, motion);
     }
   }
@@ -779,7 +881,6 @@ export default class PixiStage {
 
     const container = target.pixiContainer;
     if (!container) return;
-    // Spine figure 结构: Container -> Sprite -> Spine
     const sprite = container.children[0] as PIXI.Container;
     if (sprite?.children?.[0]) {
       const spineObject = sprite.children[0];
@@ -789,7 +890,6 @@ export default class PixiStage {
         const animationExists = spineObject.spineData.animations.find((anim: any) => anim.name === animation);
         let targetCurrentAnimation = target?.spineAnimation ?? '';
         if (animationExists && targetCurrentAnimation !== animation) {
-          console.log(`setting animation ${animation}`);
           target!.spineAnimation = animation;
           // @ts-ignore
           spineObject.state.setAnimation(0, animation, false);
@@ -802,6 +902,11 @@ export default class PixiStage {
     if (!skin) return;
 
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setMotion) {
+      const mot = stageStateManager.getViewStageState().live2dMotion.find((e) => e.target === key);
+      target.handle.setMotion(mot?.motion ?? '', skin);
+      return;
+    }
     if (target?.sourceType !== 'spine') return;
 
     const container = target.pixiContainer;
@@ -855,8 +960,11 @@ export default class PixiStage {
   }
 
   public changeModelExpressionByKey(key: string, expression: string) {
-    // logger.debug(`Applying expression ${expression} to ${key}`);
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setExpression) {
+      target.handle.setExpression(expression);
+      return;
+    }
     if (target?.sourceType !== 'live2d') return;
     const figureRecordTarget = this.live2dFigureRecorder.find((e) => e.target === key);
     if (target && figureRecordTarget?.expression !== expression) {
@@ -873,6 +981,10 @@ export default class PixiStage {
 
   public changeModelBlinkByKey(key: string, blinkParam: BlinkParam) {
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setBlink) {
+      target.handle.setBlink(blinkParam);
+      return;
+    }
     if (target?.sourceType !== 'live2d') return;
     const figureRecordTarget = this.live2dFigureRecorder.find((e) => e.target === key);
     if (target && !isEqual(figureRecordTarget?.blink, blinkParam)) {
@@ -880,7 +992,6 @@ export default class PixiStage {
       if (!container) return;
       const children = container.children;
       let newBlinkParam: BlinkParam = { ...baseBlinkParam, ...blinkParam };
-      // 继承现有 BlinkParam
       if (figureRecordTarget?.blink) {
         newBlinkParam = { ...cloneDeep(figureRecordTarget.blink), ...blinkParam };
       }
@@ -894,6 +1005,10 @@ export default class PixiStage {
 
   public changeModelFocusByKey(key: string, focusParam: FocusParam) {
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setFocus) {
+      target.handle.setFocus(focusParam);
+      return;
+    }
     if (target?.sourceType !== 'live2d') return;
     const figureRecordTarget = this.live2dFigureRecorder.find((e) => e.target === key);
     if (target && !isEqual(figureRecordTarget?.focus, focusParam)) {
@@ -901,7 +1016,6 @@ export default class PixiStage {
       if (!container) return;
       const children = container.children;
       let newFocusParam: FocusParam = { ...baseFocusParam, ...focusParam };
-      // 继承现有 FocusParam
       if (figureRecordTarget?.focus) {
         newFocusParam = { ...cloneDeep(figureRecordTarget.focus), ...focusParam };
       }
@@ -913,37 +1027,45 @@ export default class PixiStage {
     }
   }
 
-  public setModelMouthY(key: string, y: number) {
-    function mapToZeroOne(value: number) {
-      return value < 50 ? 0 : (value - 50) / 50;
+  /**
+   * 设置受管连续口型张合度（0..1）；传入 null 表示语音或模拟口型结束，归零并释放控制权给模型自身动作。
+   */
+  public setManagedMouthOpenY(key: string, openY: number | null) {
+    const clamped = openY === null ? null : Math.max(0, Math.min(1, openY));
+    if (clamped === null) {
+      this.managedMouthOpenY.delete(key);
+    } else {
+      this.managedMouthOpenY.set(key, clamped);
     }
-
-    const paramY = mapToZeroOne(y);
-    const target = this.figureObjects.find((e) => e.key === key);
+    const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.handle?.setMouthOpenY) {
+      target.handle.setMouthOpenY(clamped);
+      this.requestRender();
+      return;
+    }
     if (target && target.sourceType === 'live2d') {
+      const writeVal = clamped ?? 0;
       const container = target.pixiContainer;
       if (!container) return;
-      const children = container.children;
-      for (const model of children) {
+      for (const model of container.children) {
         // @ts-ignore
-        if (model?.internalModel) {
-          // @ts-ignore
-          if (model?.internalModel?.coreModel?.setParamFloat)
-            // @ts-ignore
-            model?.internalModel?.coreModel?.setParamFloat?.('PARAM_MOUTH_OPEN_Y', paramY);
-          // @ts-ignore
-          if (model?.internalModel?.coreModel?.setParameterValueById)
-            // @ts-ignore
-            model?.internalModel?.coreModel?.setParameterValueById('ParamMouthOpenY', paramY);
-        }
+        model?.internalModel?.coreModel?.setParamFloat?.('PARAM_MOUTH_OPEN_Y', writeVal);
+        // @ts-ignore
+        model?.internalModel?.coreModel?.setParameterValueById?.('ParamMouthOpenY', writeVal);
       }
+      this.requestRender();
     }
   }
 
-  /**
-   * 根据 key 获取舞台上的对象
-   * @param key
-   */
+  public setModelMouthY(key: string, y: number) {
+    if (y <= 0) {
+      this.setManagedMouthOpenY(key, null);
+      return;
+    }
+    const paramY = y < 50 ? 0 : Math.min(1, (y - 50) / 50);
+    this.setManagedMouthOpenY(key, paramY);
+  }
+
   public getStageObjByKey(key: string) {
     return [...this.figureObjects, ...this.backgroundObjects, this.mainStageObject].find((e) => e.key === key);
   }
@@ -973,7 +1095,6 @@ export default class PixiStage {
         resolve();
       };
 
-      // 资源加载失败或尺寸通知缺失时也要结束等待，避免参考尺寸查询永久挂起。
       timeoutId = window.setTimeout(resolveAndCleanup, timeoutMs);
       waiters.add(resolveAndCleanup);
     });
@@ -987,12 +1108,8 @@ export default class PixiStage {
     return [...this.figureObjects, ...this.backgroundObjects, this.mainStageObject];
   }
 
-  /**
-   * 根据 key 删除舞台上的对象
-   * @param key
-   */
   public removeStageObjectByKey(key: string) {
-    // 退场动画会先把原立绘改名为 *-off 再调用本方法释放原槽位，因此记录需无条件按原 key 清理。
+    this.managedMouthOpenY.delete(key);
     const recordIndex = this.live2dFigureRecorder.findIndex((e) => e.target === key);
     if (recordIndex >= 0) {
       this.live2dFigureRecorder.splice(recordIndex, 1);
@@ -1031,16 +1148,6 @@ export default class PixiStage {
       this.backgroundObjects.splice(indexBg, 1);
       this.notifyTargetReferenceBoxChanged(key);
     }
-    // /**
-    //  * 删掉相关 Effects，因为已经移除了
-    //  */
-    // const prevEffects = stageStateManager.getViewStageState().effects;
-    // const newEffects = __.cloneDeep(prevEffects);
-    // const index = newEffects.findIndex((e) => e.target === key);
-    // if (index >= 0) {
-    //   newEffects.splice(index, 1);
-    // }
-    // updateCurrentEffects(newEffects);
   }
 
   public getExtName(url: string) {
@@ -1059,7 +1166,6 @@ export default class PixiStage {
       kind: object.sourceType === 'live2d' || object.sourceType === 'spine' ? object.sourceType : 'texture',
     };
     this.assets.retain(stageUuid, request);
-    // 模型实例初始化尚未结束时，即使舞台对象退场，也不能销毁 SDK 正在使用的纹理。
     const pendingOwner = `${stageUuid}:pending:${uuid()}`;
     this.assets.retain(pendingOwner, request);
     const mount = () => (this.getStageObjByUuid(stageUuid) ? setup() : undefined);
@@ -1168,7 +1274,8 @@ export default class PixiStage {
           obj.sourceType === 'live2d' ||
           obj.sourceType === 'spine' ||
           obj.sourceType === 'video' ||
-          obj.sourceType === 'gif',
+          obj.sourceType === 'gif' ||
+          Boolean(obj.handle && obj.sourceType !== 'img'),
       );
 
       const shouldRun = hasActiveAnimations || hasDynamicObjects;

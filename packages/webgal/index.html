@@ -111,7 +111,6 @@
       .title-enter-container__link-to-github > div {
         padding: 0 0 0.25em 0;
       }
-
     </style>
   </head>
   <body>
@@ -246,13 +245,23 @@
         scheduleResize();
         window.onload = scheduleResize;
         window.onresize = scheduleResize;
-        // 监听键盘 F11 键按下事件，全屏时触发页面调整
-        document.onkeydown = (e) => {
+        const onKeydownF11 = (e) => {
           if (e && e.key === 'F11') {
             setTimeout(() => {
               scheduleResize();
             }, 100);
           }
+        };
+        // 监听键盘 F11 键按下事件，全屏时触发页面调整
+        document.onkeydown = onKeydownF11;
+        window.__WEBGAL_VIEWPORT_HANDOFF__ = () => {
+          if (iosResizeTimer) {
+            window.clearTimeout(iosResizeTimer);
+            iosResizeTimer = null;
+          }
+          if (window.onload === scheduleResize) window.onload = null;
+          if (window.onresize === scheduleResize) window.onresize = null;
+          if (document.onkeydown === onKeydownF11) document.onkeydown = null;
         };
       })();
     </script>
@@ -261,7 +270,8 @@
       (() => {
         const isIOS = window.__WEBGAL_DEVICE_INFO__?.isIOS ?? false;
         const localHostnames = ['localhost', '127.0.0.1', '::1'];
-        const isLocalPreview = localHostnames.includes(window.location.hostname) || window.location.protocol === 'file:';
+        const isLocalPreview =
+          localHostnames.includes(window.location.hostname) || window.location.protocol === 'file:';
         const isElectron = Boolean(window.electronFuncs) || /Electron/i.test(navigator.userAgent || '');
         const shouldBypassServiceWorker = isIOS || isLocalPreview || isElectron;
         const webgalServiceWorkerUrl = new URL('./webgal-serviceworker.js', window.location.href).href;
@@ -296,7 +306,11 @@
               const cacheKeys = await caches.keys();
               await Promise.all(cacheKeys.filter((key) => key.startsWith('webgal-')).map((key) => caches.delete(key)));
             }
-            if ((webgalRegistrations.length > 0 || hasWebGALController) && navigator.serviceWorker.controller && markBypassReload()) {
+            if (
+              (webgalRegistrations.length > 0 || hasWebGALController) &&
+              navigator.serviceWorker.controller &&
+              markBypassReload()
+            ) {
               window.location.reload();
             }
           } catch (error) {
@@ -328,9 +342,7 @@
     <script>
       (() => {
         const isIOS = window.__WEBGAL_DEVICE_INFO__?.isIOS ?? false;
-        const enterConfig = isIOS
-          ? { skipAnimation: true, hideDelay: 0 }
-          : { skipAnimation: false, hideDelay: 2000 };
+        const enterConfig = isIOS ? { skipAnimation: true, hideDelay: 0 } : { skipAnimation: false, hideDelay: 2000 };
         let enterPromiseResolve;
         const enterPromise = new Promise((res) => {
           enterPromiseResolve = res;

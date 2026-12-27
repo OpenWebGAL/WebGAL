@@ -15,6 +15,7 @@ import { prefetchCurrentSceneByProgress } from '@/Core/util/prefetcher/progressP
 import { getCharacterIdentity } from '@/Core/controller/stage/pixi/characterFigure';
 import { characterResource, resourceKey } from './assets/resourceTypes';
 import { prepareFigureDiff } from './prepareFigureDiff';
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
 
 interface ISyncFigureSlotPayload {
   key: string;
@@ -330,8 +331,14 @@ function addFigure(key: string, url: string, position: IFigurePosition) {
   if (!pixiStage) return;
   const baseUrl = window.location.origin;
   const urlObject = new URL(url, baseUrl);
+  const ext = pixiStage.getExtName(url);
+  const customAdapter = stagePluginRegistry.findFigureRenderer(urlObject, ext);
+  if (customAdapter) {
+    pixiStage.addCustomFigure(key, url, position, customAdapter);
+    return;
+  }
   const figureType = urlObject.searchParams.get('type') as 'image' | 'live2D' | 'spine' | null;
-  if (url.endsWith('.json')) {
+  if (url.endsWith('.json') || figureType === 'live2D') {
     pixiStage.addLive2dFigure(key, url, position);
   } else if (url.endsWith('.skel') || figureType === 'spine') {
     pixiStage.addSpineFigure(key, url, position);

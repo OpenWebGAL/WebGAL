@@ -1,7 +1,9 @@
 import type { Texture } from 'pixi.js';
 import { assetSetter, fileType } from '@/Core/util/gameAssetsAccess/assetSetter';
+import { stagePluginRegistry } from '@/Core/kernel/stageRegistry';
 
-export type ResourceKind = 'texture' | 'live2d' | 'spine' | 'character' | 'json' | 'binary' | 'text';
+export type BuiltInResourceKind = 'texture' | 'live2d' | 'spine' | 'character' | 'json' | 'binary' | 'text';
+export type ResourceKind = BuiltInResourceKind | (string & {});
 export interface ResourceRequest {
   url: string;
   kind: ResourceKind;
@@ -27,7 +29,11 @@ export const resourceExtension = (url: string) =>
 
 export function stageResource(url: string): ResourceRequest {
   const parsed = new URL(url, document.baseURI);
-  const ext = resourceExtension(url);
+  const ext = resourceExtension(url) ?? '';
+  const customKind = stagePluginRegistry.matchCustomResourceKind(parsed, ext);
+  if (customKind) {
+    return { url, kind: customKind };
+  }
   const kind =
     parsed.searchParams.get('type') === 'spine' || ext === 'skel' ? 'spine' : ext === 'json' ? 'live2d' : 'texture';
   return { url, kind };

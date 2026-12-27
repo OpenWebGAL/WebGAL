@@ -97,11 +97,23 @@ const CONTAINER_PROPERTY: Partial<Record<string, string>> = {
   'position.y': 'y',
 };
 
+import { getAllAnimatablePaths } from '@/Core/Modules/animationTracks';
+
 function getContainerValue(container: WebGALPixiContainer, path: string): number {
+  if (path.startsWith('customFilters.')) {
+    const [, filterId, propKey] = path.split('.');
+    const val = container.getCustomFilterProperty(filterId, propKey);
+    return typeof val === 'number' ? val : 0;
+  }
   return get(container, CONTAINER_PROPERTY[path] ?? path);
 }
 
 function setContainerValue(container: WebGALPixiContainer, path: string, value: number) {
+  if (path.startsWith('customFilters.')) {
+    const [, filterId, propKey] = path.split('.');
+    container.setCustomFilterProperty(filterId, propKey, value);
+    return;
+  }
   set(container, CONTAINER_PROPERTY[path] ?? path, value);
 }
 
@@ -110,7 +122,7 @@ function setContainerValue(container: WebGALPixiContainer, path: string, value: 
  */
 export function readContainerTransform(container: WebGALPixiContainer): ITransform {
   const transform: ITransform = {};
-  ANIMATABLE_PATHS.forEach((path) => set(transform, path, getContainerValue(container, path)));
+  getAllAnimatablePaths().forEach((path) => set(transform, path, getContainerValue(container, path)));
   return transform;
 }
 

@@ -17,17 +17,28 @@ export function assignPixiTransform<T extends PixiTransformPatch>(
   if (!target || !source) return;
   const targetScale = target.scale;
   const targetPosition = target.position;
-  if (targetScale) Object.assign(targetScale, omitBy(source.scale || {}, isUndefined));
-  if (targetPosition) Object.assign(targetPosition, omitBy(source.position || {}, isUndefined));
-  Object.assign(target, omitBy(source, isUndefined));
+  const { customFilters, ...restSource } = source;
+  if (targetScale) Object.assign(targetScale, omitBy(restSource.scale || {}, isUndefined));
+  if (targetPosition) Object.assign(targetPosition, omitBy(restSource.position || {}, isUndefined));
+  Object.assign(target, omitBy(restSource, isUndefined));
   target.scale = targetScale;
   target.position = targetPosition;
   if (convertAlpha) {
-    const sourceAlpha = source.alpha;
+    const sourceAlpha = restSource.alpha;
     if (sourceAlpha !== undefined) {
       target.alpha = 1;
       target.alphaFilterVal = sourceAlpha;
     }
+  }
+  if (
+    'applyCustomFilters' in target &&
+    typeof (target as unknown as WebGALPixiContainer).applyCustomFilters === 'function'
+  ) {
+    if (customFilters !== undefined) {
+      (target as unknown as WebGALPixiContainer).applyCustomFilters(customFilters);
+    }
+  } else if (customFilters !== undefined) {
+    target.customFilters = customFilters;
   }
 }
 
@@ -41,5 +52,7 @@ export function applyTransformToPixiContainer(
   transform?: ITransform,
 ) {
   if (!container) return;
-  assignPixiTransform(container, toPixiTransformPatch(transform ?? baseTransform));
+  const resolved = transform ?? baseTransform;
+  assignPixiTransform(container as unknown as PixiTransformPatch, toPixiTransformPatch(resolved));
+  container.applyCustomFilters(resolved.customFilters);
 }
