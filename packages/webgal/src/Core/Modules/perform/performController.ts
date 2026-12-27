@@ -4,6 +4,7 @@ import { continueSentence } from '@/Core/controller/gamePlay/nextSentence';
 import { WEBGAL_NONE } from '@/Core/constants';
 import { getBooleanArgByKey } from '@/Core/util/getSentenceArg';
 import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
+import { audioAndUiRegistry } from '@/Core/kernel/audioUiRegistry';
 
 /**
  * 获取随机演出名称
@@ -23,6 +24,11 @@ export class PerformController {
   private pendingPerformList: Array<IPendingPerform> = [];
   private isCollectingPerforms = false;
   private stopTimeoutMap = new WeakMap<IPerform, ReturnType<typeof setTimeout>>();
+
+  private syncWaitingSignal() {
+    const hasBlockingAuto = this.performList.some((p) => p.blockingAuto());
+    audioAndUiRegistry.updateWaitingState(!hasBlockingAuto);
+  }
 
   /**
    * 判断 perform 名称是否匹配（支持前缀匹配，用于清理并行演出）
@@ -150,6 +156,7 @@ export class PerformController {
       }
     }
     stageStateManager.commit();
+    this.syncWaitingSignal();
     if (isGoNext && goNextWhenOver) {
       continueSentence();
     }
@@ -159,22 +166,12 @@ export class PerformController {
     stageStateManager.clearUncommittedNonHoldPerforms();
   }
 
-  /**
-   * 启动一个已提交的 perform。
-   *
-   * startFunction 只会在 commitPendingPerforms 之后运行，因此可以依赖已提交的 stage state。
-   * 这里同时把脚本层的 -continue 转成 perform.goNextWhenOver。
-   */
   private startPerform(perform: IPerform, script: ISentence) {
     perform.isStarted = true;
     perform.startFunction?.();
 
-    // 演出持续 duration 毫秒后自动回收；同步清理会使演出刚启动就结束。
     const stopTimeout = setTimeout(() => {
-      // perform.stopFunction();
-      // perform.isOver = true;
       if (!perform.isHoldOn) {
-        // 如果不是保持演出，清除
         this.softUnmountPerformObject(perform);
       }
     }, perform.duration);
@@ -184,6 +181,7 @@ export class PerformController {
     if (hasContinue) perform.goNextWhenOver = true;
 
     this.performList.push(perform);
+    this.syncWaitingSignal();
   }
 
   public unmountPerform(name: string, force = false) {
@@ -204,13 +202,6 @@ export class PerformController {
         if (!e.isHoldOn && this.matchPerformName(e.performName, name)) {
           this.stopStartedPerform(e);
           this.clearPerformTimeout(e);
-          /**
-           * 在演出列表里删除演出对象的操作必须在调用 goNextWhenOver 之前
-           * 因为 goNextWhenOver 会触发继续推进，而继续推进会清除目前未结束的演出
-           * 那么继续推进就会删除这个演出，但是此时，在这个上下文，i 已经被确定了
-           * 所以 goNextWhenOver 后的代码会多删东西，解决方法就是在调用 goNextWhenOver 前先删掉这个演出对象
-           * 此问题对所有 goNextWhenOver 属性为真的演出都有影响，但只有 2 个演出有此问题
-           */
           this.performList.splice(i, 1);
           i--;
           if (e.goNextWhenOver) {
@@ -225,21 +216,16 @@ export class PerformController {
         if (this.matchPerformName(e.performName, name)) {
           this.stopStartedPerform(e);
           this.clearPerformTimeout(e);
-          /**
-           * 在演出列表里删除演出对象的操作必须在调用 goNextWhenOver 之前（同上）
-           */
           this.performList.splice(i, 1);
           i--;
           if (e.goNextWhenOver) {
             this.goNextWhenOver();
           }
-          /**
-           * 从状态表里清除演出
-           */
           this.erasePerformFromState(name);
         }
       }
     }
+    this.syncWaitingSignal();
   }
 
   public unmountPerformByPrefix(prefix: string, force = false) {
@@ -268,6 +254,7 @@ export class PerformController {
         this.erasePerformFromState(e.performName);
       }
     }
+    this.syncWaitingSignal();
   }
 
   public softUnmountPerformObject(perform: IPerform) {
@@ -275,16 +262,10 @@ export class PerformController {
     if (idx < 0) return;
     this.stopStartedPerform(perform);
     this.clearPerformTimeout(perform);
-    /**
-     * 在演出列表里删除演出对象的操作必须在调用 goNextWhenOver 之前
-     * 因为 goNextWhenOver 会触发继续推进，而继续推进会清除目前未结束的演出
-     * 那么继续推进就会删除这个演出，但是此时，在这个上下文，i 已经被确定了
-     * 所以 goNextWhenOver 后的代码会多删东西，解决方法就是在调用 goNextWhenOver 前先删掉这个演出对象
-     * 此问题对所有 goNextWhenOver 属性为真的演出都有影响，但只有 2 个演出有此问题
-     */
     this.performList.splice(idx, 1);
     this.erasePerformFromState(perform.performName);
     stageStateManager.commit();
+    this.syncWaitingSignal();
     if (perform.goNextWhenOver) {
       this.goNextWhenOver();
     }
@@ -301,6 +282,7 @@ export class PerformController {
       this.stopStartedPerform(e);
     }
     this.performList = [];
+    this.syncWaitingSignal();
   }
 
   private clearPerformTimeout(perform: IPerform) {

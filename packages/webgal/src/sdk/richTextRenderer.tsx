@@ -33,59 +33,12 @@ interface ParsedSegment {
   styleAllTextCss?: string;
 }
 
-const CJK_REGEX = /[\u4e00-\u9fa5]|[\u0800-\u4e00]|[\uac00-\ud7ff]/;
-const PUNCTUATION_REGEX = /[!-\/:-@\[-`{-~\u2000-\u206F\u3000-\u303F\uff00-\uffef]/;
-
-function isCjk(ch: string): boolean {
-  return CJK_REGEX.test(ch);
-}
+import { audioAndUiRegistry } from '@/Core/kernel/audioUiRegistry';
 
 export function splitRichTextTokens(sentence: string, replaceSpaceWithNbsp = true): string[] {
   if (!sentence) return [''];
-  const words: string[] = [];
-  let word = '';
-  let cjkFlag = isCjk(sentence[0]);
-
-  for (const ch of sentence) {
-    if (ch === ' ' || ch === '\u00a0') {
-      if (word) {
-        words.push(word);
-        word = '';
-      }
-      words.push(replaceSpaceWithNbsp ? '\u00a0' : ch);
-      cjkFlag = false;
-      continue;
-    }
-    if (isCjk(ch) && !PUNCTUATION_REGEX.test(ch)) {
-      if (!cjkFlag && word) {
-        words.push(word);
-        word = '';
-      }
-      words.push(ch);
-      cjkFlag = true;
-      continue;
-    }
-    if (PUNCTUATION_REGEX.test(ch)) {
-      if (word) {
-        words.push(word + ch);
-        word = '';
-      } else if (words.length > 0) {
-        words[words.length - 1] += ch;
-      } else {
-        words.push(ch);
-      }
-      continue;
-    }
-    if (cjkFlag && word) {
-      words.push(word);
-      word = '';
-    }
-    word += ch;
-    cjkFlag = false;
-  }
-
-  if (word) words.push(word);
-  return words;
+  const tokens = audioAndUiRegistry.tokenize(sentence, { replaceSpaceWithNbsp });
+  return tokens.length > 0 ? tokens : [''];
 }
 
 function parseEnhancedArgs(enhanced: string): Record<string, string> {

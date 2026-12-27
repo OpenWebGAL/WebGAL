@@ -1,12 +1,52 @@
-import React from 'react';
+import React, { useCallback, useSyncExternalStore } from 'react';
 import ReactDOM from 'react-dom';
 import * as jsxRuntime from 'react/jsx-runtime';
+import { useSelector } from 'react-redux';
 import { css, cx, injectGlobal, keyframes } from '@emotion/css';
 import { __INFO } from '@/config/info';
+import { audioAndUiRegistry } from '@/Core/kernel/audioUiRegistry';
+import { configAndOptionsRegistry } from '@/Core/kernel/configAndOptionsRegistry';
+import type { JsonPrimitive } from '@/Core/kernel/types';
+import { viewportController } from '@/Core/kernel/viewportController';
+import { setStorage } from '@/Core/controller/storage/storageController';
+import { WebGAL } from '@/Core/WebGAL';
 import type { ScreenPartDefinition, UiScreenId } from '@/screens/contracts';
+import { RootState, webgalStore } from '@/store/store';
+import { setPluginOptionData } from '@/store/userDataReducer';
 import { parseRichTextLines, renderRichText, renderRichTextLines } from './richTextRenderer';
 import { resolveScreenAssetUrl, useScreenParts } from './styleRuntime';
 import { UI_SDK_ICONS, type UiSdkIcons } from './uiIcons';
+
+export interface GameplayStatusSnapshot {
+  isWaiting: boolean;
+  isAuto: boolean;
+  isFast: boolean;
+}
+
+export function useGameplayStatus(): GameplayStatusSnapshot {
+  const isWaiting = useSyncExternalStore(audioAndUiRegistry.subscribeWaiting, audioAndUiRegistry.getIsWaiting);
+  return {
+    isWaiting,
+    isAuto: Boolean(WebGAL.gameplay.isAuto),
+    isFast: Boolean(WebGAL.gameplay.isFast),
+  };
+}
+
+export function usePluginOptions<T extends Record<string, JsonPrimitive> = Record<string, JsonPrimitive>>(
+  pluginId: string,
+): readonly [Readonly<T>, (key: keyof T & string, value: JsonPrimitive) => void] {
+  const optionData = useSelector((state: RootState) => state.userData.optionData);
+  const resolved = configAndOptionsRegistry.getPluginOptions<T>(pluginId, optionData);
+  const updateOption = useCallback(
+    (key: keyof T & string, value: JsonPrimitive) => {
+      webgalStore.dispatch(setPluginOptionData({ pluginId, key, value }));
+      setStorage();
+      viewportController.requestLayoutUpdate();
+    },
+    [pluginId],
+  );
+  return [resolved, updateOption] as const;
+}
 
 export interface WebgalUiSdk {
   version: string;
@@ -30,6 +70,8 @@ export interface WebgalUiSdk {
     parts: ScreenPartDefinition[],
     defaultCssText: string,
   ) => { rootProps: { 'data-webgal-screen': UiScreenId; className: string } };
+  useGameplayStatus: typeof useGameplayStatus;
+  usePluginOptions: typeof usePluginOptions;
 }
 
 declare global {
@@ -54,6 +96,8 @@ export function createWebgalUiSdk(): WebgalUiSdk {
     renderRichTextLines,
     parseRichTextLines,
     useScreenParts,
+    useGameplayStatus,
+    usePluginOptions,
   });
 }
 

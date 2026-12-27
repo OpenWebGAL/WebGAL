@@ -11,6 +11,9 @@ import { stageStateManager } from '@/Core/Modules/stage/stageStateManager';
 import type { IGameVar } from '@/Core/Modules/stage/stageInterface';
 import { FlowchartManager } from '@/Core/Modules/flowchart';
 import { FigureDiffManager } from '@/Core/controller/stage/pixi/figureDiff';
+import { pluginManager } from '@/Core/kernel/pluginManager';
+import { viewportController } from '@/Core/kernel/viewportController';
+import { kernelCommandRegistry } from '@/Core/kernel/commandRegistry';
 
 export class WebgalCore {
   public sceneManager = new SceneManager();
@@ -27,4 +30,7 @@ export class WebgalCore {
   public readonly figureDiffManager = new FigureDiffManager();
   public steam = new SteamIntegration();
   public template: WebgalTemplate | null = null;
+  public readonly plugins = pluginManager;
+  public readonly viewport = viewportController;
+  public readonly commands = kernelCommandRegistry;
 }
