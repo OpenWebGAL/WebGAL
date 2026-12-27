@@ -100,8 +100,9 @@ describe('Chevrotain formal parser edge cases', () => {
     ]);
   });
 
-  test('handles colonless commands with arguments and exposes parseAst', () => {
-    const script = 'pixiInit -when=a==1;\nsetVar:a=1 -global;';
+  test('handles colonless commands with arguments (including enterTitle) and exposes parseAst', () => {
+    const script =
+      'pixiInit -when=a==1;\nsetVar:a=1 -global;\nenterTitle -bg=title_after.webp -bgm=title_after.ogg -when=trueEnd==true;\nenterTitle;';
     const { sentenceList } = parser.parse(script, 'test', '/test.txt');
 
     expect(sentenceList[0]).toMatchObject({
@@ -112,9 +113,39 @@ describe('Chevrotain formal parser edge cases', () => {
         { key: 'when', value: 'a==1' },
       ],
     });
+    expect(sentenceList[2]).toMatchObject({
+      command: commandType.enterTitle,
+      commandRaw: 'enterTitle',
+      content: '',
+      args: [
+        { key: 'bg', value: './game/background/title_after.webp' },
+        { key: 'bgm', value: './game/bgm/title_after.ogg' },
+        { key: 'when', value: 'trueEnd==true' },
+      ],
+      sentenceAssets: [
+        {
+          name: './game/background/title_after.webp',
+          url: './game/background/title_after.webp',
+          type: fileType.background,
+          lineNumber: 2,
+        },
+        {
+          name: './game/bgm/title_after.ogg',
+          url: './game/bgm/title_after.ogg',
+          type: fileType.bgm,
+          lineNumber: 2,
+        },
+      ],
+    });
+    expect(sentenceList[3]).toMatchObject({
+      command: commandType.enterTitle,
+      commandRaw: 'enterTitle',
+      content: '',
+      args: [],
+    });
 
     const ast = parser.parseAst(script);
-    expect(ast).toHaveLength(2);
+    expect(ast).toHaveLength(4);
     expect(ast[0]).toMatchObject({
       head: 'pixiInit',
       hasColon: false,
@@ -238,7 +269,7 @@ describe('User custom command extensibility', () => {
     expect(prefetched).toHaveLength(1);
   });
 
-  test('supports dynamic registerCommand / unregisterCommand and custom content/args/asset/subScene hooks', () => {
+  test('supports boot-time registerCommand and custom content/args/asset/subScene hooks', () => {
     const parser = new SceneParser(
       () => {},
       prefixedSetter,
@@ -321,11 +352,6 @@ describe('User custom command extensibility', () => {
         { key: 'duration', value: 200 },
       ],
     });
-
-    // 注销后恢复为普通对话
-    expect(parser.unregisterCommand('mygo.camera')).toBe(true);
-    const afterUnregister = parser.parse('mygo.camera:zoomIn;', 't', '/t.txt');
-    expect(afterUnregister.sentenceList[0].command).toBe(commandType.say);
   });
 
   test('supports multi-plugin extendCommand composition, OffsetRange in parseAst, and legacy numeric command normalization', async () => {
@@ -344,12 +370,13 @@ describe('User custom command extensibility', () => {
       ADD_NEXT_ARG_LIST,
       SCRIPT_CONFIG,
     );
-    const disposePluginA = parser.extendCommand('changeFigure', {
-      argsSchema: [{ key: 'slotCode', type: 'string' }],
-    });
-    const disposePluginB = parser.extendCommand('changeFigure', {
-      parseArgs: (args) => [...args, { key: 'injectedByB', value: true }],
-    });
+    parser
+      .extendCommand('changeFigure', {
+        argsSchema: [{ key: 'slotCode', type: 'string' }],
+      })
+      .extendCommand('changeFigure', {
+        parseArgs: (args) => [...args, { key: 'injectedByB', value: true }],
+      });
 
     const parsed = parser.parse(
       'changeFigure:anon.jsonl -slotCode=001;',
@@ -359,17 +386,6 @@ describe('User custom command extensibility', () => {
     expect(parsed.sentenceList[0].args).toEqual([
       { key: 'slotCode', value: '001' },
       { key: 'injectedByB', value: true },
-    ]);
-
-    disposePluginA();
-    disposePluginB();
-    const afterDispose = parser.parse(
-      'changeFigure:anon.jsonl -slotCode=001;',
-      'ext',
-      '/ext.txt',
-    );
-    expect(afterDispose.sentenceList[0].args).toEqual([
-      { key: 'slotCode', value: '001' },
     ]);
 
     const rawScript = 'say:hi -v1.ogg;\nchangeBg:bg.png -next;';

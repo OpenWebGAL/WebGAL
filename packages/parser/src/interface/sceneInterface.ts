@@ -43,6 +43,7 @@ export const BUILTIN_COMMANDS = {
   return: 'return',
   changeFigureDiff: 'changeFigureDiff',
   character: 'character',
+  enterTitle: 'enterTitle',
 } as const;
 
 export type BuiltInCommandId =

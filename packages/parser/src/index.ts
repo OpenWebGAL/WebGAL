@@ -79,17 +79,10 @@ export default class SceneParser {
     return this;
   }
 
-  /** 注销已注册的指令 */
-  unregisterCommand(scriptString: string): boolean {
-    return this.registry.unregister(scriptString);
-  }
-
-  /** 为已注册指令叠加附加参数 Schema 或解析/扫描钩子，返回精确卸载函数 */
-  extendCommand(
-    scriptString: string,
-    patch: CommandExtensionPatch,
-  ): () => void {
-    return this.registry.extend(scriptString, patch);
+  /** 为已注册指令叠加附加参数 Schema 或解析/扫描钩子 */
+  extendCommand(scriptString: string, patch: CommandExtensionPatch): this {
+    this.registry.extend(scriptString, patch);
+    return this;
   }
 
   /** 查询已注册的指令定义 */

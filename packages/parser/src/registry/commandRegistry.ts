@@ -157,6 +157,16 @@ const BUILTIN_BEHAVIOR_MAP = new Map<CommandId, BuiltinDefaults>([
       scanSubScenes: (content) => scanChooseSubScenes(content),
     },
   ],
+  [
+    BUILTIN_COMMANDS.enterTitle,
+    {
+      parseContent: (raw, ctx) => (ctx.hasColon ? raw : ''),
+      argsSchema: [
+        { key: 'bg', type: 'asset', assetType: fileType.background },
+        { key: 'bgm', type: 'asset', assetType: fileType.bgm },
+      ],
+    },
+  ],
 ]);
 
 function buildResolvedDefinition(
@@ -210,7 +220,7 @@ function buildResolvedDefinition(
 }
 
 /**
- * 可扩展指令注册表：支持动态注册/注销自定义指令，以及多个插件对同一指令叠加钩子与参数 Schema。
+ * 可扩展指令注册表：在启动期单向组装自定义指令，并支持多插件对同一指令叠加钩子与参数 Schema。
  */
 export class CommandRegistry {
   private readonly baseByName = new Map<string, CommandDefinition>();
@@ -262,27 +272,11 @@ export class CommandRegistry {
     }
   }
 
-  unregister(scriptString: string): boolean {
-    const existed = this.baseByName.delete(scriptString);
-    this.resolvedByName.delete(scriptString);
-    return existed;
-  }
-
-  extend(scriptString: string, patch: CommandExtensionPatch): () => void {
+  extend(scriptString: string, patch: CommandExtensionPatch): void {
     const list = this.patchesByName.get(scriptString) ?? [];
     list.push(patch);
     this.patchesByName.set(scriptString, list);
     this.rebuild(scriptString);
-    return () => {
-      const current = this.patchesByName.get(scriptString);
-      if (!current) return;
-      const idx = current.indexOf(patch);
-      if (idx >= 0) {
-        current.splice(idx, 1);
-        if (current.length === 0) this.patchesByName.delete(scriptString);
-        this.rebuild(scriptString);
-      }
-    };
   }
 
   get(scriptString: string): ResolvedCommandDefinition | undefined {
