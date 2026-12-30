@@ -71,6 +71,7 @@ WebGAL 是一款开源软件，因此你可以免费在 MPL-2.0 开源协议的�
 - [webgal-language-tools](https://github.com/xiaoxustudio/webgal-language-tools): 基于 Volar.js 的 WebGAL 语言工具链，提供 LSP、VS Code 扩展和 Monaco 支持。
 - [webgal-tool-l2dw](https://github.com/LostWaym/webgal-tool-l2dw): 面向 WebGAL 的 Live2D 工具，可调整模型与动作并导出相关指令。
 - [webgal-mygo](https://github.com/boomwwww/webgal-mygo): 面向 MyGO 项目的 WebGAL 专版引擎维护分支。
+- [WebGAL-X](https://github.com/ChikaFujiwara/webgal-x): 支持以库方式引入独立 Web 工程、AOT 静态编译、静态插件与多款经典 VN 引擎适配器的 WebGAL 社区增强分支。
 
 # Sponsors
 
