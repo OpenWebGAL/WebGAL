@@ -69,6 +69,7 @@ Even so, your sponsorship can provide motivation for the developers to move forw
 - [webgal-language-tools](https://github.com/xiaoxustudio/webgal-language-tools): Volar.js-based language tools for WebGAL, with LSP, VS Code extension, and Monaco support.
 - [webgal-tool-l2dw](https://github.com/LostWaym/webgal-tool-l2dw): A Live2D utility for WebGAL to adjust models and motions and export related commands.
 - [webgal-mygo](https://github.com/boomwwww/webgal-mygo): A MyGO-specific maintenance fork of the WebGAL engine.
+- [WebGAL-X](https://github.com/ChikaFujiwara/webgal-x): A community-enhanced fork of WebGAL packaged as a library for standalone web projects, featuring AOT compilation, static plugins, and built-in adapters for classic VN engines.
 
 # Sponsors
 

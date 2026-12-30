@@ -62,6 +62,7 @@ WebGAL はオープンソース ソフトウェアであるため、MPL-2.0 オ�
 - [webgal-language-tools](https://github.com/xiaoxustudio/webgal-language-tools): Volar.js ベースの WebGAL 言語ツール群で、LSP、VS Code 拡張、Monaco に対応しています。
 - [webgal-tool-l2dw](https://github.com/LostWaym/webgal-tool-l2dw): Live2D モデルやモーションを調整し、WebGAL 向け命令を出力できるツールです。
 - [webgal-mygo](https://github.com/boomwwww/webgal-mygo): MyGO 向けに保守されている WebGAL 専用エンジンのフォークです。
+- [WebGAL-X](https://github.com/ChikaFujiwara/webgal-x): 独立した Web プロジェクトからライブラリとして導入でき、AOT 静的コンパイル・静的プラグイン・各種クラシック VN エンジン向けアダプターを備えた WebGAL のコミュニティ拡張フォークです。
 
 # Sponsors
 
