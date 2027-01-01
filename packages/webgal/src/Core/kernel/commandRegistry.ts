@@ -100,14 +100,14 @@ export class KernelCommandRegistry {
 
   public createExecutionContext(sentence: ISentence, pluginId: string): CommandExecutionContext {
     const plugin = this.pluginContextResolver ? this.pluginContextResolver(pluginId) : ({ pluginId } as PluginContext);
+    const stageState = stageStateManager.getCalculationStageState();
+    stageState.plugins[pluginId] ??= {};
 
     return {
       sentence,
       pluginId,
-      getCalculationPluginState: <T extends JsonValue = JsonValue>() => stageStateManager.getPluginState<T>(pluginId),
-      setCalculationPluginState: <T extends JsonValue = JsonValue>(next: T | ((prev: T | undefined) => T)) =>
-        stageStateManager.setPluginState<T>(pluginId, next),
-      getStageVar: (key: string) => stageStateManager.getCalculationStageState().GameVar[key] as JsonValue | undefined,
+      stageState,
+      getStageVar: (key: string) => stageState.GameVar[key] as JsonValue | undefined,
       setStageVar: (key: string, value: string | number | boolean) => stageStateManager.setStageVar({ key, value }),
       commitStageState: () => stageStateManager.commit(),
       plugin,

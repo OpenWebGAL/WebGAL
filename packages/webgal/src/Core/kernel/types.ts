@@ -98,9 +98,13 @@ export interface ViewportApi {
   requestLayoutUpdate(): void;
 }
 
-export interface PluginStageStateApi {
-  getView<T extends JsonValue = JsonValue>(): Readonly<T> | undefined;
-  subscribe<T extends JsonValue = JsonValue>(listener: (state: Readonly<T> | undefined) => void): () => void;
+export interface StageStateApi {
+  /** 在初始状态表的 plugins[pluginId] 下声明默认字段，随舞台重置与旧存档缺省补齐生效 */
+  initDefaults(defaults: Record<string, JsonValue>): void;
+  /** 获取已提交（commit）的当前视图状态 */
+  getView(): Readonly<IStageState>;
+  /** 订阅当前视图状态的提交更新 */
+  subscribe(listener: (viewState: Readonly<IStageState>) => void): () => void;
 }
 
 export interface KernelEventMap {
@@ -133,6 +137,6 @@ export interface PluginContext {
   readonly commands: CommandRegistryApi;
   readonly expressions: ExpressionRegistryApi;
   readonly ui: UiRegistryApi;
-  readonly state: PluginStageStateApi;
+  readonly stageState: StageStateApi;
   readonly events: KernelEventApi;
 }

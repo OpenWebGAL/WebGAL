@@ -92,7 +92,7 @@ export const initState: IStageState = {
   isDisableTextbox: false,
   replacedUIlable: {},
   figureMetaData: {},
-  pluginState: {},
+  plugins: {},
   prngSeed: 0x9e3779b9,
 };
 
@@ -116,25 +116,16 @@ export class StageStateManager {
     return this.viewStageState;
   }
 
-  public getPluginState<T = unknown>(pluginId: string): T | undefined {
-    return this.calculationStageState.pluginState?.[pluginId] as T | undefined;
-  }
-
-  public getViewPluginState<T = unknown>(pluginId: string): T | undefined {
-    return this.viewStageState.pluginState?.[pluginId] as T | undefined;
-  }
-
   /**
-   * 写时复制更新单个插件命名空间下的舞台状态：未改动的其他插件状态子树直接共享引用。
+   * 为指定插件在初始状态表中声明默认字段，随舞台重置（resetStage）与旧存档缺省补齐生效。
    */
-  public setPluginState<T = unknown>(pluginId: string, updater: T | ((prev: T | undefined) => T)): void {
-    const currentMap = this.calculationStageState.pluginState ?? {};
-    const prev = currentMap[pluginId] as T | undefined;
-    const next = typeof updater === 'function' ? (updater as (p: T | undefined) => T)(prev) : updater;
-    this.calculationStageState.pluginState = {
-      ...currentMap,
-      [pluginId]: next,
-    };
+  public registerPluginInitState(pluginId: string, initialFields: Record<string, any>): void {
+    initState.plugins[pluginId] = cloneDeep({
+      ...(initState.plugins[pluginId] ?? {}),
+      ...initialFields,
+    });
+    this.calculationStageState.plugins[pluginId] = cloneDeep(initState.plugins[pluginId]);
+    this.viewStageState.plugins[pluginId] = cloneDeep(initState.plugins[pluginId]);
   }
 
   public setStage<K extends keyof IStageState>(key: K, value: IStageState[K]) {
@@ -158,12 +149,16 @@ export class StageStateManager {
   public replaceCalculationStageState(stageState: IStageState) {
     // 读档、回溯与场景重建只恢复普通状态，不能携带上一次演算的换图意图。
     WebGAL.figureDiffManager.clear();
-    const { pluginState, ...coreFields } = stageState;
-    this.calculationStageState = {
-      ...cloneDeep(coreFields),
-      pluginState: pluginState ? { ...pluginState } : {},
-    };
-    this.calculationStageState.characterFigures ??= [];
+    const nextState = cloneDeep(stageState);
+    nextState.characterFigures ??= [];
+    const mergedPlugins = cloneDeep(initState.plugins);
+    if (nextState.plugins) {
+      for (const [id, fields] of Object.entries(nextState.plugins)) {
+        mergedPlugins[id] = { ...(mergedPlugins[id] ?? {}), ...(fields ?? {}) };
+      }
+    }
+    nextState.plugins = mergedPlugins;
+    this.calculationStageState = nextState;
   }
 
   public replaceAllStageState(stageState: IStageState, options?: IStageCommitOptions) {
@@ -450,11 +445,7 @@ export class StageStateManager {
       notifyReact: options.notifyReact ?? true,
       skipAnimation: options.skipAnimation ?? false,
     };
-    const { pluginState, ...coreFields } = this.calculationStageState;
-    this.viewStageState = {
-      ...cloneDeep(coreFields),
-      pluginState: pluginState ? { ...pluginState } : {},
-    };
+    this.viewStageState = cloneDeep(this.calculationStageState);
     this.commitHandler?.(this.viewStageState, resolvedOptions);
     if (resolvedOptions.notifyReact) {
       this.notify();

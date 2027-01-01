@@ -37,13 +37,8 @@ export class BacklogManager {
   }
   public saveCurrentStateToBacklog() {
     if (webgalStore.getState().GUI.isBooting) return;
-    // 存一下 Backlog（pluginState 遵循写时复制，多条历史间直接共享未变动的子树引用）
-    const currentStageState = stageStateManager.getCalculationStageState();
-    const { pluginState, ...coreFields } = currentStageState;
-    const stageStateToBacklog: IStageState = {
-      ...cloneDeep(coreFields),
-      pluginState: pluginState ? { ...pluginState } : {},
-    };
+    // 存一下 Backlog
+    const stageStateToBacklog = cloneDeep(stageStateManager.getCalculationStageState());
     stageStateToBacklog.PerformList.forEach((ele) => {
       ele.script.args.forEach((argelement) => {
         if (argelement.key === 'concat') {

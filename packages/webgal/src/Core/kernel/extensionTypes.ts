@@ -3,7 +3,11 @@ import type { ComponentType } from 'react';
 import type { CommandDefinition, CommandId, CommandParseContext, CommandScanContext } from 'webgal-parser';
 import type { arg, IAsset, ISentence } from '@/Core/controller/scene/sceneInterface';
 import type { IPerform } from '@/Core/Modules/perform/performInterface';
-import type { IFigureAssociatedAnimation, IFigurePosition } from '@/Core/Modules/stage/stageInterface';
+import type {
+  IFigureAssociatedAnimation,
+  IFigurePosition,
+  IStageState,
+} from '@/Core/Modules/stage/stageInterface';
 import type { BlinkParam, FocusParam } from '@/Core/live2DCore';
 import type { WebGALPixiContainer } from '@/Core/controller/stage/pixi/WebGALPixiContainer';
 import type {
@@ -26,8 +30,8 @@ export interface CommandArgType {
 export interface CommandExecutionContext {
   readonly sentence: ISentence;
   readonly pluginId: string;
-  getCalculationPluginState<T extends JsonValue = JsonValue>(): T | undefined;
-  setCalculationPluginState<T extends JsonValue = JsonValue>(nextState: T | ((prev: T | undefined) => T)): void;
+  /** 当前演算状态表；插件自定义字段存放在 stageState.plugins[pluginId] 下 */
+  readonly stageState: IStageState;
   getStageVar(key: string): JsonValue | undefined;
   setStageVar(key: string, value: string | number | boolean): void;
   commitStageState(): void;

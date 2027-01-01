@@ -160,13 +160,10 @@ export class PluginManager {
         registerScreenVariant: (screen, variantId, mod) =>
           audioAndUiRegistry.registerScreenVariant(screen, variantId, mod),
       },
-      state: {
-        getView: <T extends JsonValue = JsonValue>() =>
-          stageStateManager.getViewPluginState<T>(pluginId) as Readonly<T> | undefined,
-        subscribe: <T extends JsonValue = JsonValue>(listener: (state: Readonly<T> | undefined) => void) =>
-          stageStateManager.subscribe((viewState) => {
-            listener(viewState.pluginState?.[pluginId] as Readonly<T> | undefined);
-          }),
+      stageState: {
+        initDefaults: (defaults) => stageStateManager.registerPluginInitState(pluginId, defaults),
+        getView: () => stageStateManager.getViewStageState(),
+        subscribe: (listener) => stageStateManager.subscribe(listener),
       },
       events: {
         on: (event, handler) => kernelEvents.on(event, handler),

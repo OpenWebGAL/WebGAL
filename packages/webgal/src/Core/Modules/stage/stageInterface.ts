@@ -273,8 +273,8 @@ export interface IStageState {
   isDisableTextbox: boolean;
   replacedUIlable: Record<string, string>;
   figureMetaData: figureMetaData;
-  /** 插件跟随剧情时间线演进的可回溯舞台状态（按 pluginId 隔离） */
-  pluginState?: Record<string, unknown>;
+  /** 插件扩展状态字段（按 pluginId 隔离） */
+  plugins: Record<string, Record<string, any>>;
   /** 确定性伪随机数发生器当前状态种子 */
   prngSeed?: number;
 }

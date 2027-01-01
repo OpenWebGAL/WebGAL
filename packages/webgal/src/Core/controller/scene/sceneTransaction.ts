@@ -16,7 +16,7 @@ import { logger } from '@/Core/util/logger';
 export function normalizeSavedStageState(rawState: IStageState): IStageState {
   const normalized = cloneDeep(rawState);
   normalized.characterFigures ??= [];
-  normalized.pluginState ??= {};
+  normalized.plugins ??= {};
   if (Array.isArray(normalized.PerformList)) {
     for (const item of normalized.PerformList) {
       if (item?.script && typeof (item.script.command as unknown) === 'number') {
