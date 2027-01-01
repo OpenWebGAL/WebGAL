@@ -16,32 +16,6 @@
         overflow: hidden;
       }
 
-      .html-body__effect-background {
-        height: 100vh;
-        width: 100vw;
-        filter: blur(50px);
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: cover;
-        position: absolute;
-        top: 0;
-        left: 0;
-        background-color: black;
-      }
-
-      .html-body__effect-background-overlay {
-        height: 100%;
-        width: 100%;
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: cover;
-        position: absolute;
-        top: 0;
-        left: 0;
-        background-color: black;
-        opacity: 0;
-      }
-
       .html-body__title-enter {
         width: 2560px;
         height: 1440px;
@@ -141,10 +115,6 @@
     </style>
   </head>
   <body>
-    <!-- 背景模糊 -->
-    <div id="ebg" class="html-body__effect-background">
-      <div id="ebgOverlay" class="html-body__effect-background-overlay"></div>
-    </div>
     <!-- 落地页 -->
     <div class="html-body__title-enter">
       <div class="title-enter__initial-background"></div>
@@ -188,17 +158,14 @@
               resizeDelay: 500,
               viewport:
                 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover',
-              hideEffectBackground: true,
             }
           : {
               bottomInset: 0,
               resizeDelay: 0,
               viewport: 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no',
-              hideEffectBackground: false,
             };
         const root = document.querySelector('#root');
         const titleEnter = document.querySelector('.html-body__title-enter');
-        const effectBackground = document.querySelector('.html-body__effect-background');
         let viewportMeta = document.querySelector('meta[name="viewport"]');
 
         const ensureViewportMeta = () => {
@@ -225,14 +192,8 @@
           let mh2os = targetWidth / 2 - w / 2; // 竖屏时 y轴移动距离
           let mw2os = targetHeight / 2 - layoutHeight / 2; // 竖屏时 x轴移动距离
           let transform = '';
-          let effectBackgroundTransform = '';
           const elements = [root, titleEnter];
           if (w > h) {
-            if (effectBackground) {
-              effectBackground.style.height = `100vh`;
-              effectBackground.style.width = `100vw`;
-              effectBackgroundTransform = '';
-            }
             mw = -mw;
             mh = -mh;
             if (w * (9 / 16) >= h) {
@@ -243,34 +204,18 @@
             }
           } else {
             // 旋转
-            if (effectBackground) {
-              effectBackground.style.height = `${targetHeight}px `;
-              effectBackground.style.width = `${targetWidth}px `;
-            }
             mw2os = -mw2os;
             if (h * (9 / 16) >= w) {
-              effectBackgroundTransform =
-                `rotate(90deg) ` + `translate(${mw2os}px, ${mh2os}px) ` + `scale(${zoomH2 * 1.75}, ${zoomH2 * 1.75}) `;
               transform = `rotate(90deg) ` + `translate(${mw2os}px, ${mh2os}px) ` + `scale(${zoomH2},${zoomH2}) `;
             }
             if (h * (9 / 16) < w) {
-              effectBackgroundTransform =
-                `rotate(90deg) ` + ` translate(${mw2os}px, ${mh2os}px) ` + `scale(${zoomW2 * 1.75}, ${zoomW2 * 1.75}) `;
               transform = `rotate(90deg) ` + `translate(${mw2os}px, ${mh2os}px) ` + `scale(${zoomW2},${zoomW2}) `;
             }
             // iOS 不强制旋转
             if (isIOS) {
               const zoomWi = w / targetWidth;
-              if (effectBackground) {
-                effectBackground.style.height = `100vh`;
-                effectBackground.style.width = `100vw`;
-                effectBackgroundTransform = '';
-              }
               transform = `translate(${-mw}px, ${-mh}px) ` + `scale(${zoomWi},${zoomWi}) `;
             }
-          }
-          if (effectBackground) {
-            effectBackground.style.transform = effectBackgroundTransform;
           }
           for (const element of elements) {
             if (element) {
@@ -295,14 +240,6 @@
         if (isIOS) {
           const styleTag = document.createElement('style');
           styleTag.textContent = `* { font-synthesis: none !important; }`;
-          if (layoutConfig.hideEffectBackground) {
-            styleTag.textContent += `
-              #ebg,
-              #ebgOverlay {
-                display: none !important;
-              }
-            `;
-          }
           document.head.appendChild(styleTag);
         }
         ensureViewportMeta().content = layoutConfig.viewport;

@@ -1,6 +1,5 @@
 import { getFastSaveFromStorage, getSavesFromStorage } from '@/Core/controller/storage/savesController';
 import { getStorage } from '@/Core/controller/storage/storageController';
-import { setEbg } from '@/Core/gameScripts/changeBg/setEbg';
 import { applyLandingImage } from '@/Core/util/coreInitialFunction/applyLandingImage';
 import { assetSetter, fileType } from '@/Core/util/gameAssetsAccess/assetSetter';
 import { WebGAL } from '@/Core/WebGAL';
@@ -23,7 +22,6 @@ const useConfigData = () => {
         case 'Title_img': {
           const titleUrl = assetSetter(val, fileType.background);
           webgalStore.dispatch(setGuiAsset({ asset: 'titleBg', value: titleUrl }));
-          setEbg(titleUrl);
           break;
         }
 

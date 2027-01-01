@@ -6,12 +6,10 @@ import {
   normalizeFigureBounds,
 } from '@/Core/Modules/stage/stageInterface';
 import type { IResolvedStageCommitOptions } from '@/Core/Modules/stage/stageStateManager';
-import { DEFAULT_BG_IN_DURATION, DEFAULT_BG_OUT_DURATION, DEFAULT_FIG_IN_DURATION } from '@/Core/constants';
 import { WebGAL } from '@/Core/WebGAL';
 import type { IStageObject } from '@/Core/controller/stage/pixi/PixiController';
-import { getAnimateDuration, getExitAnimation } from '@/Core/Modules/animationFunctions';
+import { getExitAnimation } from '@/Core/Modules/animationFunctions';
 import { logger } from '@/Core/util/logger';
-import { setEbg } from '@/Core/gameScripts/changeBg/setEbg';
 import { applyTransformToPixiContainer } from '@/Core/controller/stage/pixi/stageEffectTransform';
 import { prefetchCurrentSceneByProgress } from '@/Core/util/prefetcher/progressPrefetcher';
 import { getCharacterIdentity } from '@/Core/controller/stage/pixi/characterFigure';
@@ -36,19 +34,6 @@ interface ISyncFigureSlotPayload {
  */
 function getFigureIdentity({ sourceUrl, position, bounds }: ISyncFigureSlotPayload): string {
   return JSON.stringify([sourceUrl, position, normalizeFigureBounds(bounds)]);
-}
-
-/**
- * 取入场过渡时长。
- *
- * 入场动画本身由 changeBg/changeFigure 作为演出产出，这里只需要时长来同步其他视觉元素。
- */
-function getEnterDuration(stageState: IStageState, target: string, isBg: boolean): number {
-  const animationSettings = stageState.animationSettings.find((setting) => setting.target === target);
-  if (animationSettings?.enterAnimationName) {
-    return getAnimateDuration(animationSettings.enterAnimationName);
-  }
-  return animationSettings?.enterDuration ?? (isBg ? DEFAULT_BG_IN_DURATION : DEFAULT_FIG_IN_DURATION);
 }
 
 export function syncPixiStageState(stageState: IStageState, options: IResolvedStageCommitOptions) {
@@ -110,14 +95,11 @@ function syncBg(stageState: IStageState, skipAnimation: boolean) {
     }
     addBg(thisBgKey, bgName);
     logger.debug('重设背景');
-    const isSkipAnimation = skipAnimation || WebGAL.gameplay.skipAnimation;
-    setEbg(bgName, isSkipAnimation ? 0 : getEnterDuration(stageState, thisBgKey, true));
     return;
   }
 
   if (!currentBg) return;
-  const exitDuration = removeBg(currentBg, skipAnimation);
-  setEbg(bgName, exitDuration, 'cubic-bezier(0.5, 0, 0.75, 0)');
+  removeBg(currentBg, skipAnimation);
 }
 
 function syncFigures(stageState: IStageState, skipAnimation: boolean) {
@@ -282,13 +264,13 @@ function syncFigureMetaData(stageState: IStageState) {
   });
 }
 
-function removeBg(bgObject: IStageObject, skipAnimation: boolean): number {
+function removeBg(bgObject: IStageObject, skipAnimation: boolean) {
   const pixiStage = WebGAL.gameplay.pixiStage;
-  if (!pixiStage) return DEFAULT_BG_OUT_DURATION;
+  if (!pixiStage) return;
   pixiStage.removeAnimation('bg-main-softin');
   if (skipAnimation || WebGAL.gameplay.skipAnimation) {
     pixiStage.removeStageObjectByKey(bgObject.key);
-    return 0;
+    return;
   }
   const oldBgKey = bgObject.key;
   bgObject.key = 'bg-main-off' + String(new Date().getTime());
@@ -302,7 +284,6 @@ function removeBg(bgObject: IStageObject, skipAnimation: boolean): number {
     pixiStage.removeAnimation(bgAniKey);
     pixiStage.removeStageObjectByKey(bgKey);
   }, duration);
-  return duration;
 }
 
 function removeFig(figObj: IStageObject, enterTikerKey: string, skipAnimation: boolean) {
