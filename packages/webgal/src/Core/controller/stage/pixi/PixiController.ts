@@ -10,7 +10,12 @@ import { baseBlinkParam, baseFocusParam, BlinkParam, FocusParam } from '@/Core/l
 import { isIOS } from '@/Core/initializeScript';
 import { WebGALPixiContainer } from '@/Core/controller/stage/pixi/WebGALPixiContainer';
 import { addCharacterFigureImpl, updateCharacterFigureImpl } from '@/Core/controller/stage/pixi/characterFigure';
-import { addSpineBgImpl, addSpineFigureImpl } from '@/Core/controller/stage/pixi/spine';
+import {
+  addSpineBgImpl,
+  addSpineFigureImpl,
+  applySpineExpression,
+  resetSpineSkeletonPose,
+} from '@/Core/controller/stage/pixi/spine';
 import { SCREEN_CONSTANTS } from '@/Core/util/constants';
 import { logger } from '@/Core/util/logger';
 import { v4 as uuid } from 'uuid';
@@ -52,6 +57,7 @@ export interface IStageObject {
   sourceExt: string;
   sourceType: 'img' | 'live2d' | 'spine' | 'character' | 'gif' | 'video' | 'stage';
   spineAnimation?: string;
+  spineExpression?: string;
   /** 创建这个立绘时用的身份，见 syncPixiStageState 的 getFigureIdentity */
   figureIdentity?: string;
   /** 创建组合角色时用的身份，见 characterFigure 的 getCharacterIdentity */
@@ -792,7 +798,13 @@ export default class PixiStage {
           console.log(`setting animation ${animation}`);
           target!.spineAnimation = animation;
           // @ts-ignore
+          resetSpineSkeletonPose(spineObject.skeleton);
+          // @ts-ignore
           spineObject.state.setAnimation(0, animation, false);
+          // @ts-ignore
+          spineObject.state.apply?.(spineObject.skeleton);
+          // @ts-ignore
+          spineObject.skeleton?.updateWorldTransform?.();
         }
       }
     }
@@ -854,9 +866,29 @@ export default class PixiStage {
     }
   }
 
+  public changeSpineExpressionByKey(key: string, expression: string) {
+    const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.sourceType !== 'spine') return;
+
+    const currentExpression = target.spineExpression ?? '';
+    if (currentExpression === expression) return;
+
+    const sprite = target.pixiContainer?.children?.[0] as PIXI.Container | undefined;
+    const spineObject = sprite?.children?.[0];
+    if (!spineObject) return;
+
+    target.spineExpression = expression;
+    applySpineExpression(spineObject, expression, currentExpression);
+    this.requestRender();
+  }
+
   public changeModelExpressionByKey(key: string, expression: string) {
     // logger.debug(`Applying expression ${expression} to ${key}`);
     const target = this.figureObjects.find((e) => e.key === key && !e.isExiting);
+    if (target?.sourceType === 'spine') {
+      this.changeSpineExpressionByKey(key, expression);
+      return;
+    }
     if (target?.sourceType !== 'live2d') return;
     const figureRecordTarget = this.live2dFigureRecorder.find((e) => e.target === key);
     if (target && figureRecordTarget?.expression !== expression) {

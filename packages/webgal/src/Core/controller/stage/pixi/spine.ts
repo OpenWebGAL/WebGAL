@@ -87,6 +87,7 @@ export async function addSpineFigureImpl(
     sourceType: 'spine', // 修改为 'spine'
     sourceExt: this.getExtName(url),
     spineAnimation: '_initial',
+    spineExpression: '_initial',
   });
 
   // 完成图片加载后执行的函数
@@ -129,15 +130,23 @@ export async function addSpineFigureImpl(
         animationToPlay = figureSpine.spineData.animations[0].name;
       }
 
+      const stageObj = this.getStageObjByUuid(figureUuid);
       if (animationToPlay) {
         figureSpine.state.setAnimation(0, animationToPlay, false);
         figureSpine.autoUpdate = true;
-        const stageObj = this.getStageObjByUuid(figureUuid);
         if (stageObj) {
-          if (stageObj.spineAnimation) {
-            stageObj.spineAnimation = animationToPlay;
-          }
+          stageObj.spineAnimation = animationToPlay;
         }
+      }
+
+      const expressionFromState =
+        stageStateManager.getViewStageState().live2dExpression.find((e) => e.target === key)?.expression ?? '';
+      if (expressionFromState) {
+        applySpineExpression(figureSpine, expressionFromState, '');
+        figureSpine.autoUpdate = true;
+      }
+      if (stageObj) {
+        stageObj.spineExpression = expressionFromState;
       }
 
       /**
@@ -286,4 +295,62 @@ function applySpineSkin(spineObject: any, skinName: string) {
     skeleton.setupPoseSlots?.();
   }
   return true;
+}
+
+/** Spine 表情叠加起始轨道（0 号轨道留给 -motion 主体动作） */
+export const SPINE_EXPRESSION_TRACK_START = 1;
+
+export function resetSpineSkeletonPose(skeleton: any) {
+  if (!skeleton) return;
+  if (typeof skeleton.setToSetupPose === 'function') {
+    skeleton.setToSetupPose();
+  } else {
+    skeleton.setBonesToSetupPose?.();
+    if (typeof skeleton.setSlotsToSetupPose === 'function') {
+      skeleton.setSlotsToSetupPose();
+    } else {
+      skeleton.setupPoseSlots?.();
+    }
+  }
+}
+
+function parseSpineExpressionList(expression: string): string[] {
+  if (!expression || expression === 'none' || expression === '_initial') return [];
+  return expression
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * 在高轨道叠加或清空 Spine 表情动画，避免与 0 号轨道的身体动作互相覆盖
+ */
+export function applySpineExpression(spineObject: any, expression: string, prevExpression = '') {
+  if (!spineObject?.state || !spineObject?.spineData) return;
+
+  const nextNames = parseSpineExpressionList(expression);
+  const prevNames = parseSpineExpressionList(prevExpression);
+  const tracksToClear = Math.max(prevNames.length, nextNames.length, 1);
+
+  for (let i = 0; i < tracksToClear; i++) {
+    spineObject.state.clearTrack?.(SPINE_EXPRESSION_TRACK_START + i);
+  }
+
+  // 先还原骨骼与槽位初始姿态，防止上一个表情的腮红、眼皮贴图或网格变形残留
+  resetSpineSkeletonPose(spineObject.skeleton);
+
+  nextNames.forEach((name, index) => {
+    const exists = spineObject.spineData.animations.some((anim: any) => anim.name === name);
+    if (!exists) {
+      logger.warn(`Spine expression animation not found: ${name}`);
+      return;
+    }
+    const entry = spineObject.state.setAnimation(SPINE_EXPRESSION_TRACK_START + index, name, true);
+    if (entry) {
+      entry.mixDuration = 0;
+    }
+  });
+
+  spineObject.state.apply?.(spineObject.skeleton);
+  spineObject.skeleton?.updateWorldTransform?.();
 }

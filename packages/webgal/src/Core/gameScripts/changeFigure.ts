@@ -177,6 +177,7 @@ export function changeFigure(sentence: ISentence): IPerform {
   };
 
   function postFigureStateSet() {
+    const normalizedExpression = expression === WEBGAL_NONE ? '' : expression;
     if (isIdentityChanged) {
       // 当身份发生变化时，即发生新立绘替换
       // 应当赋予一些参数以默认值，防止从旧立绘的状态获取数据
@@ -186,7 +187,7 @@ export function changeFigure(sentence: ISentence): IPerform {
       zIndex = Math.max(zIndex, 0);
       blendMode = blendMode ?? 'normal';
       stageStateManager.setLive2dMotion({ target: key, motion, skin, overrideBounds: bounds });
-      stageStateManager.setLive2dExpression({ target: key, expression });
+      stageStateManager.setLive2dExpression({ target: key, expression: normalizedExpression });
       stageStateManager.setLive2dBlink({ target: key, blink });
       stageStateManager.setLive2dFocus({ target: key, focus });
       stageStateManager.setFigureMetaData([key, 'zIndex', zIndex, false]);
@@ -194,11 +195,17 @@ export function changeFigure(sentence: ISentence): IPerform {
     } else {
       // 当身份没有发生变化时，即没有新立绘替换
       // 应当保留旧立绘的状态，仅在需要时更新
+      const prevMotion = currentState.live2dMotion.find((e) => e.target === key);
       if (motion || skin || bounds) {
-        stageStateManager.setLive2dMotion({ target: key, motion, skin, overrideBounds: bounds });
+        stageStateManager.setLive2dMotion({
+          target: key,
+          motion: motion || prevMotion?.motion || '',
+          skin: skin || prevMotion?.skin || '',
+          overrideBounds: bounds,
+        });
       }
       if (expression) {
-        stageStateManager.setLive2dExpression({ target: key, expression });
+        stageStateManager.setLive2dExpression({ target: key, expression: normalizedExpression });
       }
       if (blink) {
         stageStateManager.setLive2dBlink({ target: key, blink });
